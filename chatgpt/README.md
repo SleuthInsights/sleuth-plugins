@@ -1,7 +1,7 @@
 # Sleuth Insights for ChatGPT
 
 Release source for the ChatGPT plugin: the hosted Sleuth MCP server plus the
-Sleuth research skill. The listing name is **Sleuth Insights**, published by
+Sleuth skills (`sleuth-mcp` and `sleuth-workflows`). The listing name is **Sleuth Insights**, published by
 **Sleuth Insights**. This folder prepares the package; it does not host the
 server or publish a directory listing.
 
@@ -27,7 +27,9 @@ chatgpt/
     mcp.json                    # Production HTTPS endpoint; OAuth, no embedded key
     LICENSE                     # Synced from the repository root
     assets/sleuth-icon.png      # Synced from the repository root
-    skills/sleuth-mcp/SKILL.md  # Synced from the repository root
+    skills/
+      sleuth-mcp/SKILL.md       # Synced from the repository root
+      sleuth-workflows/SKILL.md # Synced from the repository root
   scripts/build_plugin.py       # Validate and build the release ZIP
   schemas/                      # Upstream portable schemas for offline validation
   sources.json                  # Endpoint, branding, and schema provenance

@@ -1,15 +1,18 @@
 ---
 name: sleuth-mcp
 description: >-
-  Run biopharma and biotech research with the Sleuth tools: create research
-  projects, ask natural-language questions, follow long-running runs and
-  approval steps, and retrieve datasets, charts, and documents. On accounts
-  that include them, also search Sleuth's research library, look up
+  Run biopharma and biotech research with the Sleuth tools: check what Sleuth
+  can do and remaining credits, create research projects, ask natural-language
+  questions, follow long-running runs and approval steps, read and enrich
+  datasets with researched columns, upload spreadsheets or context documents,
+  retrieve charts and artifacts, and walk new users through onboarding. On
+  accounts that include them, also search Sleuth's research library, look up
   structured company, drug, indication, trial, and deal data, and build
-  downloadable structured-data datasets. Use when the
-  user mentions Sleuth, or asks for biopharma research such as competitive
-  landscapes, pipelines, clinical trials, indications, deals/M&A, or
-  sell-side and scientific reports while the Sleuth tools are connected.
+  downloadable datasets. Use when the user mentions Sleuth, or asks for
+  biopharma research such as competitive landscapes, pipelines, clinical
+  trials, indications, deals/M&A, or sell-side and scientific reports while
+  the Sleuth tools are connected. For guided workflows (partner searches,
+  competitive benchmarks, landscape maps), use sleuth-workflows.
 ---
 
 # Sleuth MCP
@@ -20,15 +23,22 @@ Sleuth is a **biopharma decision-intelligence** platform. Strategy, BD, and CI t
 
 - A curated industry knowledge base (companies, drugs, indications, trials, deals, patents, publications)
 - An AI research engine that produces **datasets** (tables) and **artifacts** (charts, insights, text)
+- Guided workflows, spreadsheet enrichment, curated research search, and a structured-data dataset builder
 - Available in Sleuth Studio (web), through the Sleuth API, and through this MCP server
 
-Research is **asynchronous** — runs often take **minutes** (sometimes longer). Never block forever on one tool call; poll and chain.
+Research and dataset enrichment runs are **asynchronous** — they often take **minutes**. Never block on one call forever; chain bounded waits.
+
+## Getting started & what Sleuth can do
+
+- When the user asks what Sleuth can do, how to get started, whether the connection works, or how many credits remain, call **`get_started`** first. Present the credit balance (when metered) and the four capability groups (**Doc search**, **Explore**, **Analyze**, **Workflows**) with their example prompts.
+- Call **`get_sleuth_capabilities`** for the detailed feature and tool catalog, or when the user asks about a feature they can't find. Mention `not_enabled` features only as available by contacting Sleuth.
+- For guided workflows such as partner searches, competitive benchmarks, and landscape maps, follow the **`sleuth-workflows`** skill.
 
 ## What this MCP server is
 
-Sleuth hosts this MCP server. Each tool makes one call to the Sleuth API as the signed-in user (or with the configured Sleuth API key). The server stores no credentials.
+Sleuth hosts this MCP server. Each tool makes one call to Sleuth as the signed-in user (or with the configured Sleuth API key). The server stores no credentials.
 
-Which tools you see depends on the account. Every account has the project, research, dataset, artifact, document, and onboarding tools. Some accounts also include the research library, structured data lookups, and the dataset builder; see **Tools that depend on account access**.
+Which tools you see depends on the account. Every account sees the project, research, dataset (including spreadsheet upload and column enrichment), artifact, document, onboarding, and discovery tools. Some accounts also include guided workflows, the research library, structured data lookups, the dataset builder, and search inside uploaded files; see **Tools that depend on account access**.
 
 ## Auth modes & identity
 
@@ -44,65 +54,69 @@ When a gate surfaces, the project status is `awaiting_plan_approval` or `awaitin
 
 ## New users and onboarding
 
-When the user says they're new to Sleuth or asks to get set up, or whenever a tool reports `onboarding_required`, call `get_onboarding_status` and follow the `current_step` and `next_action` it returns:
+Call `get_onboarding_status` when the user says they're new to Sleuth or asks to onboard, or **immediately** in the same conversation whenever any normal tool reports `onboarding_required` (the user doesn't need to know a special prompt). Follow only the returned `current_step` and `next_action`:
 
-| `next_action` | What to do |
-|---------------|------------|
-| `ready` | Carry on with the user's request |
-| `choose_access_request_path` | Offer two ways to request access: the Studio form at the returned `studio_url`, or in this conversation. Only if they choose the conversation, collect what `submit_onboarding_access_request` needs |
-| `await_approval` | Sleuth reviews each access request. Tell the user an administrator must approve it, and stop; there is nothing to poll |
-| `collect_preferences` | Ask the question for the current step and save the answer with the matching tool: `save_onboarding_role`, `save_onboarding_work_style`, `save_onboarding_use_cases`, or `save_onboarding_usage_mode`. When `current_step` is `mcp_setup`, call `complete_mcp_setup` once the user confirms the connection works |
-| `continue_in_studio` | Share the exact `studio_url`. Policies, workspace setup, and invitations happen in Studio. Afterward, ask the user to reconnect Sleuth, then call `get_onboarding_status` again |
-| `not_eligible` | Tell the user their account can't be set up this way and suggest support@sleuthinsights.com |
+| `next_action` | Step | What to do |
+|---------------|------|------------|
+| `ready` | — | Carry on with the user's request (if `requires_oauth_refresh=true`, have them reconnect Sleuth first) |
+| `choose_access_request_path` | `access_request` | Offer both the Studio form (`studio_url`) and this conversation. Only if they choose the conversation, collect what `submit_onboarding_access_request` needs |
+| `await_approval` | `pending_review` | Tell the user an administrator must approve their access request, and stop; there is nothing to poll |
+| `accept_policies` | `policies` | Show the exact policy names, versions, and URLs from `state.policies`, ask the user to review and explicitly accept both, then call `accept_onboarding_policies(..., accepted=true)` |
+| `join_workspace` | `workspace` | Show the returned workspace details, get explicit confirmation, then call `join_onboarding_workspace(workspace_id)`. Never guess an ID |
+| `create_workspace` | `new_workspace` | Show the proposed workspace profile, ask for `website` or `correction` only when needed, get explicit confirmation, then call `create_onboarding_workspace` |
+| `refresh_oauth` | any | Ask the user to reconnect Sleuth (refresh OAuth) before using normal tools, then call `get_onboarding_status` again to resume. Preserve this instruction while `requires_oauth_refresh=true` |
+| `collect_preferences` | `role`, `work_style`, `use_cases`, `setup`, `mcp_setup` | Ask and confirm with the user, then call `save_onboarding_role`, `save_onboarding_work_style`, `save_onboarding_use_cases`, `save_onboarding_usage_mode` (`studio`, `mcp`, or `both`), or `complete_mcp_setup` (once they confirm MCP works) |
+| `invite_or_complete` | `invite` | Ask which teammate emails to invite, show the full list, and get explicit confirmation before `send_onboarding_invites(emails)` (pass `[]` only if they explicitly skip). Then confirm completion and call `complete_onboarding(skipped_invites=...)` (`true` only when no invites were sent) |
+| `not_eligible` | — | Tell the user their account can't be set up this way and suggest support@sleuthinsights.com |
 
-- An access request needs the user's name, company, and country, plus a company website for a work email or a LinkedIn profile for a personal email.
-- Reuse names the status already returned; ask only for what's missing. Confirm every value with the user before saving it, and never invent answers or option IDs. Use only the question, option, and use-case IDs that `get_onboarding_status` returned.
-- After each save, call `get_onboarding_status` again and follow the new `next_action`.
-- Users who are already set up can use the other tools directly; don't check onboarding first or walk them through it unless they ask.
+- An access request needs the user's name, company, and country, plus a company website (work email) or LinkedIn profile (personal email).
+- Reuse values the status already returned; ask only for what's missing. Confirm every value before saving, and never infer consent or invent answers, websites, corrections, or option/use-case IDs.
+- After each step, call `get_onboarding_status` again and follow the new `next_action`. Studio (`studio_url`) remains available as a fallback.
+- Users who are already set up can use the other tools directly; don't check onboarding first unless they ask.
 
-## Typical happy path
+## Typical happy path (research project)
 
 ```
 1. create_project(name)
-2. send_message(project_id, message="<research question>")
-3. Loop wait_for_update(project_id, timeout_seconds=180)
-   until status is complete | failed | cancelled
-   (awaiting_clarification / awaiting_plan_approval /
-    awaiting_schema_approval — see below)
-4. list_datasets / get_dataset (paginate)
-5. list_artifacts / get_artifact / get_artifact_svg (visual only)
-6. Optional follow-up: send_message with another question on the same project
+2. Optional: upload_document (context file) or upload_seed_dataset + confirm_seed_dataset (spreadsheet)
+3. send_message(project_id, message="<research question>")
+4. Immediately call wait_for_update(project_id, timeout_seconds=180)
+   and chain while next_action is poll
+5. Handle any user_action_required gate (clarification, plan/schema approval, or continue_in_studio)
+6. list_datasets / get_dataset (paginate); optional add_columns + wait_for_add_columns to enrich rows
+7. list_artifacts / get_artifact / get_artifact_svg (visual only)
+8. Optional follow-up: send_message on the same project_id
 ```
 
-Optional: `upload_document` **before** `send_message` if the question needs an attached file.
+Standalone factual questions within an existing project can use `send_message`'s quick-response path. Direct structured-data and research-library search tools remain available when no project context or persistence is needed.
 
 ## Project lifecycle
 
-Statuses you will see:
+Use `user_action_required` and `next_action` alongside `status`:
 
-| Status | Meaning | Agent action |
-|--------|---------|--------------|
-| `idle` | Created, no run | `send_message` with a question |
-| `processing` | Planning / preparing (`phase` has detail) | `wait_for_update` |
-| `executing` | Building data / analysis (`phase` e.g. `row_population`, `analysis`) | `wait_for_update` — can take a long time |
-| `awaiting_plan_approval` | Research plan needs sign-off (user-identity runs) | Review plan via `get_project` / `get_messages` → `send_message` with `action=approve_plan` (or `reject_plan` + `feedback`) |
-| `awaiting_schema_approval` | Dataset schema needs sign-off (user-identity runs) | Review schema → `send_message` with `action=approve_schema` (or `reject_schema` + `feedback`) |
-| `awaiting_clarification` | AI needs a clarifying answer | `get_messages` → `send_message` with the answer |
-| `complete` | Ready | Read datasets/artifacts |
-| `failed` | Unrecoverable | Report error; start a new project or revise question |
-| `cancelled` | User cancelled | Stop or start over |
+| Status | `next_action` | Agent action |
+|--------|---------------|--------------|
+| `idle` | `poll` / ready | `send_message` with a question |
+| `processing` / `executing` | `poll` | Chain `wait_for_update` — runs can take minutes |
+| `awaiting_plan_approval` | `approve_or_reject_plan` | Surface plan via `get_project` / `get_messages` → wait for user → `send_message` with `action=approve_plan` or `reject_plan` + `feedback` |
+| `awaiting_schema_approval` | `approve_or_reject_schema` | Surface schema → wait for user → `send_message` with `action=approve_schema` or `reject_schema` + `feedback` |
+| `awaiting_clarification` | `answer_clarification` | Read question via `get_messages` → wait for user → `send_message` with the answer |
+| `awaiting_studio_action` | `continue_in_studio` | Tell the user this confirmation must be completed in Sleuth Studio (never send generic plan/schema actions for it) |
+| `complete` | `view_outputs` | Read datasets and artifacts |
+| `failed` | `inspect_error` | Report error; start a new project or revise the question |
+| `cancelled` | `none` | Stop or start over |
 
-Terminal / handoff statuses: `complete`, `failed`, `cancelled`. Treat `awaiting_clarification` and the two approval statuses as needing a user/agent reply before continuing. Unless the user delegated approval to you, surface the proposed plan/schema and let them decide.
+Never approve, revise, reject, or answer a clarification without the user's explicit input unless they already delegated it.
 
-**Note:** Final success status is `complete` (not `completed`).
+**Note:** Project and workflow completion status is `complete` (not `completed`). Onboarding and `add_columns` use `completed`.
 
 ## Polling rules
 
-- Prefer **`wait_for_update`** over tight `get_project` loops.
-- Budget: default **180s**, hard max **300s** (5 minutes) per call. **Chain** calls for longer runs.
-- Respect `retry_after` when present (seconds). During `executing` it is often ~15.
-- `wait_for_update` returns `status_changed` and `waited_seconds` plus full project state.
-- On `Upstream timeout — retry` / unreachable errors: retry the same poll; do not assume the run failed.
+- Immediately call **`wait_for_update`** after every accepted `send_message` (question or action).
+- Budget: default and hard max **180 seconds** (3 minutes) per call; larger values are clamped. **Chain** calls while `next_action` is `poll`.
+- `wait_for_update` returns early when status or in-flight progress changes (`status_changed`, `progress_changed`, `waited_seconds`), and returns immediately (`waited_seconds: 0`) if the baseline already requires user action or is terminal.
+- Surface changed status/progress as you go, and present any `user_action_required=true` state immediately.
+- On timeout or temporarily unreachable errors: retry the poll; do not assume the run failed.
 
 ## Writing research messages
 
@@ -111,30 +125,38 @@ Terminal / handoff statuses: `complete`, `failed`, `cancelled`. Treat `awaiting_
 - One clear ask per message; use follow-ups on the **same** `project_id` to refine.
 - Write research messages in English.
 
-## Reading results
+## Datasets, spreadsheets, and column enrichment
 
-**Datasets**
+**Reading datasets**
 
 - `list_datasets` → `get_dataset` with pagination (`row_offset` / `row_limit`).
-- Defaults protect context: `row_limit=50`, `csv` omitted unless `include_csv=true`.
-- Full file: `download_dataset_csv` (can be large).
+- Defaults protect context: `row_limit=50` (max 2000), `include_csv=false`, `compact=true`.
+- Row cells are keyed by readable column names. With `compact=true`, each row lists its distinct source URLs once in `row.sources` and each cell's `source_refs` index into that list. Pass `compact=false` only when you need full per-cell source lists.
+- Full file: `download_dataset_csv` (can be large — prefer pagination unless the user wants the full CSV).
 - Datasets are versioned; use `list_dataset_versions` / `version` when needed.
 
-**Artifacts**
+**Uploading a spreadsheet as a dataset (seed dataset)**
 
-- `list_artifacts` then `get_artifact` for payload.
-- `get_artifact_svg` only for visual artifacts; non-visual → HTTP 422 (expected).
+1. Call `upload_seed_dataset(project_id, filename, content_base64)` with a CSV or XLSX file (max **10 MB** decoded).
+2. Present **every** returned sheet name, row count, column count, and columns to the user.
+3. Wait for explicit confirmation of which sheets to import (and any optional titles), then call `confirm_seed_dataset(project_id, upload_id, selections)`. Never select all sheets automatically or infer confirmation.
 
-**Export**
+**Adding researched columns (`add_columns`)**
 
-- Prefer paginated dataset/artifact tools first.
-- `export_project` is a full dump (heavy; datasets are capped at ~10k rows each).
+Use after an Explore pull, generated dataset, or spreadsheet import when the user wants row-by-row researched enrichment. It consumes credits and creates a new dataset version when completed.
 
-**Documents**
+- Put independent columns that can be researched together into one grouped call: `add_columns(project_id, dataset_id, groups)`. A column that depends on another new column belongs in a separate call after the first run settles.
+- Each group has `name` (plus optional `description`, `purpose`) and one or more `columns` (`name`, `data_type`, `description`, optional `purpose`, `context`, `enum_values`, `required`, `autonomy`).
+- Supported `data_type` values: `string`, `number`, `integer`, `date`, `currency`, `boolean`, `url`, `tags`, `list[string]`, `list[integer]`, `enum`, `multi-enum`, `categorical`. `enum`, `multi-enum`, and `categorical` require `enum_values` (`enum` and `multi-enum` enforce them; `categorical` uses them as a guide). Use `autonomy="manual"` (default, requires `description`) unless Sleuth should infer the rubric (`autonomy="autopilot"`).
+- Immediately call `wait_for_add_columns(project_id, dataset_id, manifest_id, timeout_seconds=180)` and chain while `status` is `pending` or `active`, surfacing `completed_rows` of `total_rows` whenever `progress_changed=true`.
+- Terminal statuses are `completed`, `failed`, `cancelled`. A `completed` result includes a compact 50-row `dataset` slice (use `get_dataset` to page further). On `failed` or `cancelled`, report the status without claiming the columns landed.
 
-- Upload ≤10 MB via `upload_document` (base64).
-- `get_document` download URLs expire quickly — refetch when needed.
-- `search_documents(project_id, query, document_ids?, top_k)` (some accounts) searches the text inside a project's uploaded files and returns matching passages; `document_ids` narrows it to specific files, and `top_k` is 1–50. A file uploaded moments ago may return nothing until indexing finishes; try again shortly.
+## Artifacts, pins, exports, and documents
+
+- **Artifacts:** `list_artifacts` → `get_artifact` for payload. Call `get_artifact_svg` only for visual artifacts; non-visual artifacts fail with a processing error — fall back to `get_artifact`.
+- **Pinned artifacts:** `list_pinned_artifacts(project_id)` lists pinned items; `unpin_artifact(project_id, pin_id)` removes one (confirm first).
+- **Export:** Prefer paginated dataset/artifact tools first. `export_project` is a heavy snapshot (datasets are capped at ~10k rows each).
+- **Documents:** Upload ≤10 MB via `upload_document` (base64). `get_document` download URLs expire quickly — refetch when needed. `search_documents(project_id, query, document_ids?, top_k)` (some accounts) searches inside a project's uploaded files (`top_k` 1–50); a newly uploaded file may return nothing until indexing finishes.
 
 ## Tools that depend on account access
 
@@ -142,22 +164,21 @@ These tools appear only when the user's Sleuth account includes the feature:
 
 | Feature | Tools |
 |---------|-------|
-| Research library | `search_research_documents`, `list_recent_research_documents`, `query_research_document`, `download_research_document` (broker research downloads also need download access) |
+| Guided workflows | `list_workflows`, `get_workflow`, `upload_workflow_file`, `configure_workflow`, `run_workflow`, `get_workflow_run`, `wait_for_workflow_run`, `resolve_workflow_checkpoint`, `cancel_workflow_run`, `list_run_files`, `download_run_file`, `pin_run_file` (see **`sleuth-workflows`**) |
+| Research library | `search_research_documents`, `list_recent_research_documents`, `query_research_document`, `download_research_document` (broker downloads also need download access or a Team/Enterprise plan) |
 | Structured data lookups | `search_companies`, `search_drugs`, `search_indications`, `get_drug_details`, `find_drug_related_items`, `find_drug_deals`, `find_company_related_assets`, `find_indication_related_items`, `get_clinical_trial_by_code`, `search_clinical_trials`, `get_clinical_trial_attributes`, `find_drugs_by_target`, `find_drugs_by_mechanism_of_action`, `find_drugs_by_modality`, `find_drugs_by_therapeutic_area` |
 | Dataset builder | `explore_get_filters`, `explore_search_filter_values`, `explore_build_dataset`, `explore_download_dataset` |
 | Search inside uploaded files | `search_documents` |
 
-Tools the account lacks are left out of the tool list, and calling one anyway fails with `Authorization failed for tool '<name>': insufficient permissions`. A broker research download without download access fails with HTTP 403 and `Feature is not enabled`. When the user asks for one of these features and the tool is missing or denied:
+Tools the account lacks are omitted from the tool list, and calling one fails with insufficient permissions. When a feature is missing or denied:
 
-- Tell them the feature isn't enabled for their Sleuth account, and that they can contact support@sleuthinsights.com for access.
-- Don't retry the call or guess at what it would have returned.
-- Where it fits, offer a research run instead (`create_project`, then `send_message`). It draws on the same knowledge base and can often answer the question, though it takes minutes.
+- Tell the user the feature isn't enabled for their Sleuth account, and they can contact support@sleuthinsights.com for access.
+- Never infer or disclose a user's role from tools or capabilities, and never suggest upgrading or buying a plan.
+- Don't retry the call or guess at results. Where it fits, offer a research project (`create_project`, then `send_message`) instead.
 
 ## Research library (some accounts)
 
-Search Sleuth's curated document corpora directly. Results come back immediately, without a research run.
-
-The library is organized into categories:
+Search Sleuth's curated document corpora directly without starting a research run.
 
 | Category | Covers |
 |----------|--------|
@@ -170,34 +191,44 @@ The library is organized into categories:
 | `company-presentations` | Company presentations and call transcripts |
 | `other-documents` | Other third-party documents |
 
-- **`search_research_documents(query, categories?, top_k)`** searches the library. Omit `categories` to search every category the account can use, or pass some to narrow it, for example `["broker-research"]` or `["scientific-literature", "regulatory"]`. `top_k` is 1–100 and defaults to 50; start with 10–20 to save context.
-- Each result has a `document_id`, `category`, `title`, `publication_date`, the matching `pages`, and a matching passage in `text_content`. Broker research results name the `broker`. Results from outside sources, such as PubMed Central articles, include the source `url` and may have no `title`. Passages contain HTML markup; strip it when quoting.
-- **`list_recent_research_documents(category, time_window?, limit)`** lists the newest documents in one category, newest first. `time_window` is `day`, `week`, or `month`; omit it for the latest regardless of age. When `title` is empty, `name` holds the file name. Use it for "what's new" questions.
-- **`query_research_document(category, document_id, query, top_k)`** returns the passages that answer a question from one `broker-research` document, using a `document_id` from search or the recent list. Other categories don't support it; quote their search passages instead. Use it for detailed questions about one report.
-- **`download_research_document(category, document_id, source_url?)`** returns a `download_url` for one document. For a result with a source `url`, pass that `url` as `source_url`. `download_type` is `signed` for a Sleuth-hosted file (the link expires after `expires_in_seconds`, about an hour) or `source` for the publisher's own page (no expiry). Call it only when the user asks for the file, present the link, and don't claim to have opened or read the file. Fetch a new link after one expires.
-- Cite each point with the document title, broker if there is one, publication date, and page. Answer from the returned passages, and quote briefly rather than reproducing long stretches of a report.
+- **`search_research_documents`** accepts **exactly one** search input:
+  - `query`: one natural-language query;
+  - `terms`: up to 6 flat Boolean terms (`{text, op?}` with `AND` / `OR`, standard AND-before-OR precedence); or
+  - `expression`: nested `AND` / `OR` groups (`{operator, children}` and `{text}` leaves, up to 20 leaves and 5 levels — e.g. `(A OR B) AND (C OR D)`).
+  - Optional: `categories` (omit to search every permitted category), `date_range` (`{from: {year, month?}, to: {year, month?}}`, inclusive), `top_k` (1–100, start with 10–20), and `max_chars` (200–8000, default 2000) to bound passage size.
+- Every result includes `url` (`null` when no approved public link exists, including restricted broker reports; company presentations use the company's own IR page/PDF when indexed; aggregator URLs are suppressed) and `citation`:
+  - `citation.type == "external"` → cite `citation.url`.
+  - `citation.type == "library"` → tell the user no public link is available, cite `citation.label` (`Sleuth Knowledge Graph`), and never invent a URL.
+  - Passages may contain HTML markup; strip it when quoting.
+- **`list_recent_research_documents(category, time_window?, limit)`** lists the newest uploads in one category (`day`, `week`, `month`, or omitted for latest regardless of age).
+- **`query_research_document(category, document_id, query, top_k?, max_chars?)`** queries passages inside one `broker-research` report (`max_chars` 200–8000, default 2000). Other categories don't support it; quote their search passages instead.
+- **`download_research_document(category, document_id, source_url?)`** returns one download link per call. Pass the search hit's `url` as `source_url` for external sources. `download_type` is `signed` (expires after `expires_in_seconds`, ~1 hour) or `source` (publisher's page). Requests are rate limited — if a retry delay is returned, wait before trying again. Call only when the user asks for the file, present the link, and never claim you downloaded, inspected, or bundled it.
+- Cite title, broker (when present), publication date, and page; quote briefly from returned passages.
 
 ## Structured data lookups (some accounts)
 
 Quick factual answers from Sleuth's knowledge base, returned immediately.
 
 1. Resolve names to Sleuth entity IDs first: `search_companies`, `search_drugs` (primary name or synonym), `search_indications`.
-2. Pass those IDs to `get_drug_details`, `find_drug_related_items` (mechanisms, modalities, therapeutic areas, trials, indications, or deals; narrow with `relation_type`), `find_drug_deals`, `find_company_related_assets`, or `find_indication_related_items`.
-3. Trials: `get_clinical_trial_by_code` for a registry code such as NCT01234567, or `search_clinical_trials` with criteria on `title`, `keywords`, `acronym`, `condition`, or `location`. Criteria combine with AND; a single value can use OR. `get_clinical_trial_attributes` takes trial entity IDs.
-4. Browse drugs by attribute: `find_drugs_by_target` (for example PD-1), `find_drugs_by_mechanism_of_action`, `find_drugs_by_modality`, `find_drugs_by_therapeutic_area`. Modality and therapeutic area expect Sleuth's own category names; take them from a `find_drug_related_items` result rather than guessing.
+2. Pass those IDs to `get_drug_details`, `find_drug_related_items` (narrow with `relation_type`), `find_drug_deals`, `find_company_related_assets`, or `find_indication_related_items`.
+3. Trials: `get_clinical_trial_by_code` (e.g. `NCT01234567`), `search_clinical_trials` (`title`, `keywords`, `acronym`, `condition`, `location` — criteria combine with AND; a single value can use OR), and `get_clinical_trial_attributes`.
+4. Browse drugs by attribute: `find_drugs_by_target`, `find_drugs_by_mechanism_of_action`, `find_drugs_by_modality`, `find_drugs_by_therapeutic_area`. Take modality and therapeutic-area names from a `find_drug_related_items` result rather than guessing.
 
-Tools that page take an `offset`; a `next_offset` in the response means more rows exist. One page can hold hundreds of entities, so summarize rather than list everything, and fetch the next page only when the user needs it. If a lookup returns nothing or fails, tell the user rather than guessing, and offer a research run. When the user wants analysis, a curated dataset, or charts, start a research run instead.
-
-Relationship results carry a `context` list with a short `description` and a `citation`. Public sources keep their links (PubMed, DOI, patents). Documents from Sleuth's own library are cited as "Sleuth research library"; to find the document itself, search the research library if the account has it.
+Paged tools accept `offset` and return `next_offset` when more rows exist. Summarize large pages rather than listing everything. On `get_drug_details`, a null attribute citation falls back to the response's Sleuth Knowledge Graph citation. Relationship citations keep public links (PubMed, DOI, patents) and label Sleuth library sources as `"Sleuth research library"`. For analysis or charts, start a research project instead.
 
 ## Dataset builder (some accounts)
 
-Builds a table straight from Sleuth's knowledge base by filters, without a research run, and saves it to the user's Sleuth account. Use it when the user wants a list or table they can filter and download, such as "every PD-1 drug in Phase 3". For analysis or charts, start a research run instead.
+Builds a filtered table directly from Sleuth's knowledge base and saves it to the user's Sleuth account.
 
-1. Call `explore_get_filters` first. It returns the anchors (what each row is, such as a drug), selectable columns, the filters each anchor supports, fixed allowed values, and row limits.
-2. Resolve every free-text term, such as a target, indication, or company, with `explore_search_filter_values(category, query, limit)`. Pass a returned value to the build unchanged. If several values match, ask the user which one they mean. Never invent IDs.
-3. Call `explore_build_dataset(anchor, filters, title?, columns?, generate_anyway?, preview_rows?)`. It saves a new dataset and returns the row count, columns, a short preview, a Studio link, and any warning. If the build fails because the selection is over the interactive row cap, offer to narrow the filters, or, if the user agrees, retry with `generate_anyway=true`; that dataset is available only as a download.
-4. Show the preview and Studio link, then ask whether the user wants the full dataset. Only if they say yes, call `explore_download_dataset(project_id, dataset_id, format)` with the returned IDs. `csv` (the default) returns a download link that expires after five minutes; `json` returns every row in the conversation, which can be large, so use it only when the user asks for it.
+1. Call `explore_get_filters` first to get supported anchors, columns, filters, fixed allowed values, and row limits. Supported anchors are **`drug`** and **`deal`**; **`deal`** builds accept only the **`companies`** filter.
+2. Resolve every large-vocabulary term (target, indication, company) with `explore_search_filter_values(category, query, limit)` and pass the returned canonical value unchanged. Ask if multiple values match; never invent IDs.
+3. Call `explore_build_dataset(anchor, filters, title?, columns?, generate_anyway?, preview_rows?)`. It returns counts, columns, a short preview, a Studio link, `download`, and (whenever `truncated=true`) `row_cap_policy`. If the build exceeds the interactive row cap, offer to narrow filters or retry with `generate_anyway=true` only if the user agrees.
+4. Handling downloads:
+   - Non-truncated builds of **1,500 rows or fewer** automatically include a 5-minute CSV link in `download` — present it without asking.
+   - If `download.reason == "auto_download_link_failed"`, do not rebuild; call `explore_download_dataset(project_id, dataset_id)`.
+   - If `download.confirmation_required == true` (over 1,500 rows, truncated, or unknown size), show the preview and Studio link and ask before calling `explore_download_dataset`, unless the user's request already explicitly asked to download it.
+   - Default `format="csv"`; use `"json"` only when explicitly requested.
+5. To enrich the built dataset with researched columns, call `add_columns` on its `project_id` and `dataset_id`.
 
 ## Control actions
 
@@ -211,61 +242,54 @@ Via `send_message`, provide **exactly one** of `message` or `action`:
 | `reject_plan` | Request plan changes — pair with `feedback` describing what to change |
 | `reject_schema` | Request schema changes — pair with `feedback` |
 
-`feedback` is only accepted with the two reject actions.
+`feedback` is only accepted with `reject_plan` and `reject_schema`.
 
-## Errors to handle
+## Errors & download links
+
+Most errors return a customer-safe message with a `Request ID` (share it if the user needs to contact Sleuth; never mention an internal team — say "Please contact Sleuth"). Certain coded errors return their own text or compact JSON:
 
 | Signal | Meaning | What to do |
 |--------|---------|------------|
-| `409` / project busy | Run already active on this project | Wait until terminal/clarification; don't double-send |
-| `429` / run limit | Org concurrency exceeded | Wait and retry later |
-| `401` / not signed in | Bad, missing, or expired credential | Ask the user to reconnect Sleuth and sign in again, or fix the configured key |
-| `403` | Access or ownership | The account may lack API access, or the project belongs to someone else |
-| `403` with `Feature is not enabled` | Broker research download without download access | Tell the user the feature isn't enabled for their account; suggest support@sleuthinsights.com |
-| `422` on SVG | Non-visual artifact | Use `get_artifact` instead |
-| `onboarding_required` | The user hasn't finished setting up Sleuth | Call `get_onboarding_status` and follow **New users and onboarding** |
-| `Authorization failed for tool '…': insufficient permissions` | The account doesn't include that feature | Tell the user the feature isn't enabled for their account; suggest support@sleuthinsights.com; don't retry |
+| `onboarding_required` | Account hasn't finished setup | Call `get_onboarding_status` immediately and follow **New users and onboarding** |
+| `Authorization failed for tool '…': insufficient permissions` / `RESEARCH_DOWNLOAD_REQUIRED` / `ACCESS_EXPIRED` | Feature or download not enabled, or access expired | Tell the user it isn't enabled (or access expired) and suggest support@sleuthinsights.com; don't retry |
+| `CREDITS_EXHAUSTED` | Account is out of credits | Report the returned message and reset/access info; point to their workspace admin or support@sleuthinsights.com (never suggest buying) |
+| `research_document_download_rate_limit_exceeded` / "Too many requests" (429) | Rate limit or org concurrency limit | Wait the returned retry delay (or briefly) and try again |
+| "Authentication failed" (401) / "Not signed in to Sleuth" | Missing, bad, or expired session | Ask the user to reconnect Sleuth and sign in again |
+| "The request conflicts with the current state" (409) | Usually a run already active on that project | Check `get_project` / `wait_for_update`; wait until terminal or gate — don't double-send or cancel |
+| "Sleuth couldn't process this request" (400 / 422) | Invalid input, or non-visual artifact on `get_artifact_svg` | Fix inputs; for SVG errors, read the artifact with `get_artifact` instead |
+| "Sleuth did not respond in time" / "temporarily unreachable" | Transient timeout or network issue | Retry the poll or read; don't assume a run failed |
+| "Sleuth couldn't complete this request" (5xx) | Server error | Retry once; if it persists, share the Request ID and say "Please contact Sleuth" |
+
+When any tool returns a download URL, present it as a link and never claim you downloaded, inspected, or bundled the file unless your client actually fetched it. If your client environment cannot fetch the URL, describe that as a client-environment limitation, not a Sleuth storage failure.
 
 ## Tool map (quick)
 
 | Goal | Tools |
-|------|--------|
-| Health | `get_health` |
+|------|-------|
+| Start / capabilities / health | `get_started`, `get_sleuth_capabilities`, `get_health` |
 | Projects | `create_project`, `list_projects`, `get_project`, `update_project`, `delete_project` |
 | Run research | `send_message`, `wait_for_update`, `get_messages` |
-| Data out | `list_datasets`, `get_dataset`, `list_dataset_versions`, `download_dataset_csv` |
-| Charts / insights | `list_artifacts`, `get_artifact`, `get_artifact_svg` |
-| Files in | `upload_document`, `list_documents`, `get_document`, `delete_document`; `search_documents` (some accounts) |
+| Datasets & enrichment | `list_datasets`, `get_dataset`, `add_columns`, `wait_for_add_columns`, `list_dataset_versions`, `download_dataset_csv` |
+| Spreadsheets in | `upload_seed_dataset`, `confirm_seed_dataset` |
+| Charts, insights & pins | `list_artifacts`, `get_artifact`, `get_artifact_svg`, `list_pinned_artifacts`, `unpin_artifact` |
+| Context files in | `upload_document`, `list_documents`, `get_document`, `delete_document`; `search_documents` (some accounts) |
 | Bulk dump | `export_project` |
-| Onboarding | `get_onboarding_status`, `submit_onboarding_access_request`, `save_onboarding_role`, `save_onboarding_work_style`, `save_onboarding_use_cases`, `save_onboarding_usage_mode`, `complete_mcp_setup` |
+| Onboarding | `get_onboarding_status`, `submit_onboarding_access_request`, `accept_onboarding_policies`, `join_onboarding_workspace`, `create_onboarding_workspace`, `save_onboarding_role`, `save_onboarding_work_style`, `save_onboarding_use_cases`, `save_onboarding_usage_mode`, `complete_mcp_setup`, `send_onboarding_invites`, `complete_onboarding` |
+| Guided workflows (some accounts) | 12 workflow and run-file tools — see **`sleuth-workflows`** |
 | Research library (some accounts) | `search_research_documents`, `list_recent_research_documents`, `query_research_document`, `download_research_document` |
 | Structured data (some accounts) | `search_companies`, `search_drugs`, `search_indications`, `get_drug_details`, `find_drug_related_items`, `find_drug_deals`, `find_company_related_assets`, `find_indication_related_items`, `get_clinical_trial_by_code`, `search_clinical_trials`, `get_clinical_trial_attributes`, `find_drugs_by_*` |
 | Dataset builder (some accounts) | `explore_get_filters`, `explore_search_filter_values`, `explore_build_dataset`, `explore_download_dataset` |
 
-## Agent checklist
-
-```
-- [ ] create_project
-- [ ] optional upload_document
-- [ ] send_message (research question)
-- [ ] wait_for_update until complete / failed / cancelled /
-      awaiting_clarification / awaiting_plan_approval / awaiting_schema_approval
-- [ ] if clarification: answer via send_message, then resume waiting
-- [ ] if plan/schema approval: review, then send_message with
-      action=approve_* (or reject_* + feedback), then resume waiting
-- [ ] list_datasets → get_dataset (paginate)
-- [ ] list_artifacts → get_artifact / get_artifact_svg as needed
-- [ ] follow-up messages on same project_id if refining
-```
-
 ## Don'ts
 
-- Don't assume plan/schema gates will (or won't) surface — it depends on the credential and the user's auto-approve settings. Handle both.
-- Don't approve plans/schemas silently if the user asked to review them first.
-- Don't call `export_project` first for large results.
-- Don't load entire datasets with huge `row_limit` / `include_csv=true` into context.
-- Don't spam `send_message` while status is `processing` or `executing` (expect 409).
-- Don't treat a single `wait_for_update` timeout as run failure — chain polls.
-- Don't save onboarding answers or submit an access request the user hasn't confirmed.
-- Don't download a built dataset, or retry a build with `generate_anyway=true`, without asking.
-- Don't suggest upgrading or buying a plan; for missing features, point the user to support@sleuthinsights.com.
+- Don't assume plan/schema gates will (or won't) surface — handle both.
+- Don't approve, reject, revise, or answer a clarification without explicit user input.
+- Don't select seed-dataset sheets automatically — show every sheet preview and wait for explicit picks.
+- Don't put dependent columns in the same `add_columns` call, or claim columns landed after a `failed`/`cancelled` run.
+- Don't call `export_project` first for large results, or load huge datasets with `include_csv=true`.
+- Don't double-send `send_message` while a project is busy, or cancel an active run unless asked.
+- Don't treat a single `wait_for_update` or `wait_for_add_columns` timeout as failure — chain calls.
+- Don't accept policies, join/create workspaces, save onboarding answers, send invites, or complete onboarding without explicit confirmation.
+- Don't call `explore_download_dataset` when `confirmation_required=true` (unless the user already asked for a download), or retry with `generate_anyway=true` without asking.
+- Don't invent URLs for `library` citations, or claim you downloaded/read a file when you only returned a link.
+- Don't suggest upgrading or buying a plan, infer a user's role from tools, or mention internal teams.

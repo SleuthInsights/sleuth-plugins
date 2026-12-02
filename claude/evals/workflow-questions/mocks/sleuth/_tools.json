@@ -1,0 +1,2275 @@
+{
+  "tools": [
+    {
+      "name": "accept_onboarding_policies",
+      "title": "Accept onboarding policies",
+      "description": "Use only when current_step=policies. Show the exact policy names, versions, and URLs returned in state.policies. Ask the user to review both policies and explicitly confirm acceptance. Never infer consent. Then submit the returned versions with accepted=true.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "terms_of_service_version": {
+            "type": "string"
+          },
+          "privacy_policy_version": {
+            "type": "string"
+          },
+          "accepted": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "terms_of_service_version",
+          "privacy_policy_version",
+          "accepted"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Accept onboarding policies",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "add_columns",
+      "title": "Add researched columns",
+      "description": "Add and research several new columns on an owned dataset in one credit-consuming run. Use after an Explore pull, generated dataset, or spreadsheet import when the user wants row-by-row enrichment. Put columns that can be researched together into one call; a column that depends on another new column belongs in a later call after the first run completes. enum, multi-enum, and categorical columns require enum_values. After acceptance, immediately call wait_for_add_columns with the returned manifest_id and continue until terminal.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID that owns the dataset."
+          },
+          "dataset_id": {
+            "type": "string",
+            "description": "Dataset UUID to augment."
+          },
+          "groups": {
+            "items": {
+              "additionalProperties": false,
+              "description": "Columns sharing research context in one augmentation run.",
+              "properties": {
+                "name": {
+                  "description": "Group name shown above its columns in Studio.",
+                  "type": "string"
+                },
+                "description": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Context shared by every column in the group."
+                },
+                "purpose": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Why these columns matter together."
+                },
+                "columns": {
+                  "description": "New columns in this group.",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "One researched dataset column.",
+                    "properties": {
+                      "name": {
+                        "description": "Unique column header.",
+                        "type": "string"
+                      },
+                      "data_type": {
+                        "description": "Cell type. enum and multi-enum enforce enum_values; categorical uses enum_values as a non-enforced guide.",
+                        "enum": [
+                          "string",
+                          "number",
+                          "date",
+                          "currency",
+                          "categorical",
+                          "boolean",
+                          "url",
+                          "tags",
+                          "integer",
+                          "list[string]",
+                          "list[integer]",
+                          "enum",
+                          "multi-enum"
+                        ],
+                        "type": "string"
+                      },
+                      "description": {
+                        "default": "",
+                        "description": "Question answered for every row; required for manual autonomy.",
+                        "type": "string"
+                      },
+                      "purpose": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "description": "Why this column matters to the analysis."
+                      },
+                      "context": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "description": "Criteria, scale anchors, format, and out-of-scope behavior."
+                      },
+                      "enum_values": {
+                        "anyOf": [
+                          {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "description": "Allowed values for enum, multi-enum, and categorical columns."
+                      },
+                      "required": {
+                        "default": false,
+                        "description": "Push research to find a value for every row.",
+                        "type": "boolean"
+                      },
+                      "autonomy": {
+                        "default": "manual",
+                        "description": "Use autopilot only when Sleuth should infer the rubric.",
+                        "enum": [
+                          "manual",
+                          "autopilot"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "data_type"
+                    ],
+                    "type": "object"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name",
+                "columns"
+              ],
+              "type": "object"
+            },
+            "type": "array",
+            "description": "New columns grouped by shared research context."
+          }
+        },
+        "required": [
+          "project_id",
+          "dataset_id",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Add researched columns",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "cancel_workflow_run",
+      "title": "Cancel workflow run",
+      "description": "Cancel a running workflow and its active dataset build. Returns a cancelled acknowledgement; subsequent polling also treats cancelled as terminal.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Cancel workflow run",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "complete_mcp_setup",
+      "title": "Complete MCP onboarding setup",
+      "description": "Use only when current_step=mcp_setup and the user confirms this MCP connection works. Then follow the returned next_action.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Complete MCP onboarding setup",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "complete_onboarding",
+      "title": "Complete Sleuth onboarding",
+      "description": "Use only when current_step=invite, after the user has sent invitations or explicitly chosen to skip them. Confirm that onboarding will be completed. Set skipped_invites=true only when no invitations were sent. If the response requires an OAuth refresh, ask the user to reconnect Sleuth before using organization-scoped tools.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "skipped_invites": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "skipped_invites"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Complete Sleuth onboarding",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "configure_workflow",
+      "title": "Configure workflow",
+      "description": "Validate and merge a workflow configuration using the same steps as Studio: at step=context send answers and files only; then at step=parameters send parameters.fields as {id, value}, parameters.criteria as {id, enabled, weight_pct, description, reason}, parameters.run_mode, added_criteria, and optional_outputs. Use the definition's ids and run modes exactly; omitted values remain unchanged and wrong-step values are rejected. The response lists missing launch inputs and includes a summary and canonical configuration. Before configuring, explicitly ask every required workflow question returned by get_workflow and use only the user's explicit answers; never invent or infer them. Resolve every missing input, present the summary to the user, and obtain their explicit confirmation before calling run_workflow. Pass both the canonical configuration unchanged and its reviewed summary to run_workflow.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "workflow_id": {
+            "type": "string"
+          },
+          "configuration": {
+            "description": "A canonical workflow configuration returned by ``configure_workflow``.",
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "system_version": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "completed_steps": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "answers": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "answer_origins": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "parameters": {
+                "additionalProperties": false,
+                "description": "Parameters written during the workflow's parameters step.",
+                "properties": {
+                  "fields": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One workflow field value selected at the parameters step.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "id",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "criteria": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One built-in workflow criterion override.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "weight_pct": {
+                          "anyOf": [
+                            {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "added_criteria": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One user-defined workflow criterion.",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "weight_pct": {
+                          "default": 0,
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "optional_outputs": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One optional workflow output selection.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "enabled"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "run_mode": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                "type": "object"
+              },
+              "files": {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "configuration"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Configure workflow",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "confirm_seed_dataset",
+      "title": "Confirm seed dataset import",
+      "description": "Create project datasets only after the user explicitly confirms sheet selections shown by upload_seed_dataset. Pass that upload_id and only the confirmed sheet names and optional titles. Never infer confirmation or import all sheets by default.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "upload_id": {
+            "type": "string"
+          },
+          "selections": {
+            "items": {
+              "description": "One uploaded sheet the user explicitly selected for dataset creation.",
+              "properties": {
+                "sheet_name": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "maxLength": 500,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "sheet_name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "project_id",
+          "upload_id",
+          "selections"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Confirm seed dataset import",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_onboarding_workspace",
+      "title": "Create onboarding workspace",
+      "description": "Use only when current_step=new_workspace. Show the proposed workspace profile returned by get_onboarding_status and explicitly confirm creation. Ask for website or correction only when needed; never invent either value. After creation, follow next_action; when it is refresh_oauth, reconnect before calling get_onboarding_status to resume.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Create onboarding workspace",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_project",
+      "title": "Create project",
+      "description": "Create a new research project. Returns project_id and status idle.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Project name (1\u2013255 characters)."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Create project",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_document",
+      "title": "Delete document",
+      "description": "Delete a document from a project.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Document UUID."
+          }
+        },
+        "required": [
+          "project_id",
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Delete document",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_project",
+      "title": "Delete project",
+      "description": "Delete a project and all its content. Irreversible.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Delete project",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "download_dataset_csv",
+      "title": "Download dataset as CSV",
+      "description": "Download the full dataset as CSV text. Warning: large datasets produce large results \u2014 prefer get_dataset pagination when only a sample is needed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "dataset_id": {
+            "type": "string",
+            "description": "Dataset UUID."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional version number."
+          }
+        },
+        "required": [
+          "project_id",
+          "dataset_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Download dataset as CSV",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "download_run_file",
+      "title": "Download project run file",
+      "description": "Create a clickable, short-lived, single-use link for one listed project run file. Use the exact path returned by list_run_files. Return the link to the user; do not claim the file was downloaded.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "path"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Download project run file",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "export_project",
+      "title": "Export project",
+      "description": "Export a full project snapshot. Warning: can be very large (datasets are capped at 10k rows each). Prefer paginated dataset and artifact tools for agent workflows. Internal run-progress records are left out of messages and counted in omitted_status_records.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Export project",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_artifact",
+      "title": "Get artifact",
+      "description": "Get a full artifact payload. The artifact field is the canonical chart spec.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "artifact_id": {
+            "type": "string",
+            "description": "Artifact UUID."
+          }
+        },
+        "required": [
+          "project_id",
+          "artifact_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get artifact",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_artifact_svg",
+      "title": "Get artifact as SVG",
+      "description": "Get an artifact rendered as SVG markup. Returns 422 for non-visual artifacts.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "artifact_id": {
+            "type": "string",
+            "description": "Artifact UUID."
+          }
+        },
+        "required": [
+          "project_id",
+          "artifact_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get artifact as SVG",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_dataset",
+      "title": "Get dataset rows",
+      "description": "Get a dataset (optionally a specific version) with paginated rows. Default row_limit is 50 (max 2000) to protect agent context windows. Row cells are keyed by readable column names. By default (compact=true) each row lists its distinct source URLs once in row.sources, and each cell's source_refs are indexes into that list. Pass compact=false to get each cell's full sources list instead. The duplicated csv field is omitted unless include_csv=true. Use total_rows / row_offset / row_limit to paginate.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "dataset_id": {
+            "type": "string",
+            "description": "Dataset UUID."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional version number (uses versions/{v} route when set)."
+          },
+          "row_offset": {
+            "default": 0,
+            "type": "integer",
+            "description": "Row pagination offset (default 0)."
+          },
+          "row_limit": {
+            "default": 50,
+            "type": "integer",
+            "description": "Row page size (clamped 1\u20132000, default 50)."
+          },
+          "include_csv": {
+            "default": false,
+            "type": "boolean",
+            "description": "When True, keep the duplicated csv field."
+          },
+          "compact": {
+            "default": true,
+            "type": "boolean",
+            "description": "When True, list each row's sources once and have cells\nrefer to them by index instead of repeating them per cell."
+          }
+        },
+        "required": [
+          "project_id",
+          "dataset_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get dataset rows",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_document",
+      "title": "Get document",
+      "description": "Get document metadata including a time-limited download_url. The URL expires in minutes \u2014 fetch promptly.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Document UUID."
+          }
+        },
+        "required": [
+          "project_id",
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get document",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_health",
+      "title": "Check Sleuth service health",
+      "description": "Check that the Sleuth service is reachable. Use when other Sleuth tools fail unexpectedly.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Check Sleuth service health",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_messages",
+      "title": "Get project messages",
+      "description": "List user and assistant messages for a project. Internal run-progress records are left out and counted in omitted_status_records; total, limit, and offset still count them.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "description": "Page size (1\u2013200, default 50)."
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "description": "Page offset (default 0)."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get project messages",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_onboarding_status",
+      "title": "Check Sleuth onboarding",
+      "description": "Check Sleuth onboarding and follow these steps:\n1. Call this when a user says they're new to Sleuth or asks to onboard, and after any tool reports onboarding_required.\n2. Follow only the returned current_step and next_action.\n3. For choose_access_request_path, ask the user to choose Studio or MCP. Show the exact studio_url for Studio and collect profile details only after they choose MCP.\n4. Complete the returned step with its matching onboarding tool. For pending_review, explain that administrator approval is required.\n5. When next_action=refresh_oauth, ask the user to refresh OAuth before using normal tools, then call this tool again to resume onboarding. When requires_oauth_refresh=true, preserve that instruction until the user reconnects Sleuth.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Check Sleuth onboarding",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_project",
+      "title": "Get project status",
+      "description": "Get full project state \u2014 the primary polling endpoint. Status lifecycle: idle \u2192 processing \u2192 awaiting_plan_approval \u2192 awaiting_schema_approval \u2192 executing \u2192 complete / failed / cancelled. Org-scoped API keys auto-approve the plan/schema gates, so those agents typically see processing \u2192 executing \u2192 complete. User-owned keys and OAuth users honor their Studio auto-approve settings \u2014 resume gated runs via send_message actions. When status is awaiting_clarification, read the latest assistant message via get_messages and answer via send_message. Use user_action_required and next_action to decide whether to prompt the user or continue polling. Respect the retry_after hint (seconds).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get project status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_sleuth_capabilities",
+      "title": "What Sleuth can do",
+      "description": "Call when the user asks what Sleuth can do, how to get started, or about a feature they can't find. Present enabled features with their example prompts. Mention not_enabled features only as available by contacting Sleuth.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "annotations": {
+        "title": "What Sleuth can do",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_started",
+      "title": "Get started with Sleuth",
+      "description": "Call first when the user asks what Sleuth can do, how to get started, whether the connection works, or how many credits remain. Present the credit balance and the Doc search, Explore, Analyze, and Workflows groups with their example prompts.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get started with Sleuth",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_workflow",
+      "title": "Get workflow definition",
+      "description": "Get one workflow's questions, fields, criteria, run modes, current version, and system_version. Explicitly present every question marked required=true and obtain the user's answer to each, even if an earlier message appears to answer it. Never invent, infer, or silently populate required answers. Use the returned ids exactly when configuring it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "workflow_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get workflow definition",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_workflow_run",
+      "title": "Get workflow run",
+      "description": "Get normalized workflow run status. While next_action is poll, use retry_after and surface any changed progress to the user; retain progress_revision for the next wait and report completed_todos and recent_updates so work completed while the user was away is explicit. needs_input returns a checkpoint, while halted returns a structured blocker and recovery guidance that must be surfaced to the user. complete outputs are available through the returned dataset and artifact paths, plus run files through run_files_path and list_run_files. If user_action_required=true, stop and present the checkpoint question, subject, options, and allowed_actions to the user. Follow next_action: ask_user_then_resolve_checkpoint requires the user's explicit answer, approval, revision request, or decline before calling resolve_workflow_checkpoint; continue_in_studio requires presenting studio_url.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get workflow run",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "join_onboarding_workspace",
+      "title": "Join onboarding workspace",
+      "description": "Use only when current_step=workspace. Show the workspace details returned by get_onboarding_status and ask the user to explicitly confirm joining it. Never accept a guessed workspace ID. After the join, follow next_action; when it is refresh_oauth, reconnect before calling get_onboarding_status to resume.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Join onboarding workspace",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_artifacts",
+      "title": "List artifacts",
+      "description": "List artifacts (charts/visualizations) for a project.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List artifacts",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_dataset_versions",
+      "title": "List dataset versions",
+      "description": "List versions of a dataset.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "dataset_id": {
+            "type": "string",
+            "description": "Dataset UUID."
+          }
+        },
+        "required": [
+          "project_id",
+          "dataset_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List dataset versions",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_datasets",
+      "title": "List datasets",
+      "description": "List datasets for a project.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List datasets",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_documents",
+      "title": "List documents",
+      "description": "List documents for a project.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List documents",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_pinned_artifacts",
+      "title": "List pinned artifacts",
+      "description": "List artifacts pinned to a project.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List pinned artifacts",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_projects",
+      "title": "List projects",
+      "description": "List projects the signed-in Sleuth account can access.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer",
+            "description": "Page size (1\u2013100, default 20)."
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "description": "Page offset (default 0)."
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List projects",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_run_files",
+      "title": "List project run files",
+      "description": "List sanitized output files emitted by a project run. Use the exact returned path with download_run_file or pin_run_file.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List project run files",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_workflows",
+      "title": "List workflows",
+      "description": "List guided Sleuth workflows available to the current user. The response includes recommendation readiness and ranked picks; pending or failed recommendations are not the same as no match. Call get_workflow with a returned id before configuration.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List workflows",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "pin_run_file",
+      "title": "Pin project run file",
+      "description": "Pin one project run file using its exact path from list_run_files. The server derives the title, media type, and size from trusted run state.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "path"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Pin project run file",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "resolve_workflow_checkpoint",
+      "title": "Resolve workflow checkpoint",
+      "description": "Resolve the current MCP-resolvable clarification or blocking approval checkpoint. Blocking approvals include plan, schema, analysis-plan, column-cap, and dataset-write approvals. Present the checkpoint subject and wait for the user's explicit response before calling this tool. Provide answer for clarification, or action=approve/revise/decline for an approval; revise requires feedback and decline accepts an optional reason. Use the exact ask_id returned by get_workflow_run, then immediately resume polling with chained wait_for_workflow_run calls while next_action is poll.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Workflow run project UUID."
+          },
+          "ask_id": {
+            "type": "string",
+            "description": "Current checkpoint identifier."
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Clarification answer, mutually exclusive with ``action``."
+          },
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "revise",
+                  "decline"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Approval decision, mutually exclusive with ``answer``."
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Required revision feedback with ``action=revise``."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional reason with ``action=decline``."
+          }
+        },
+        "required": [
+          "project_id",
+          "ask_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Resolve workflow checkpoint",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "run_workflow",
+      "title": "Run workflow",
+      "description": "Launch a canonical workflow configuration in a new Sleuth project. Call configure_workflow first and do not launch while its missing list is non-empty or before the user explicitly confirms its summary. Pass that exact reviewed summary with the canonical configuration. Supply the prior idempotency_key when retrying; when omitted, this tool generates one and returns it. After launch, chain wait_for_workflow_run while next_action is poll, surface changed progress, and immediately present checkpoints that require user input. If you end your reply while next_action is still poll, tell the user the run keeps going in Sleuth, name the current step and the expected_remaining_seconds when present, and say they can send any message to get an update or open studio_url.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "workflow_id": {
+            "type": "string"
+          },
+          "configuration": {
+            "description": "A canonical workflow configuration returned by ``configure_workflow``.",
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "system_version": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "step": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "completed_steps": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "answers": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "answer_origins": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "parameters": {
+                "additionalProperties": false,
+                "description": "Parameters written during the workflow's parameters step.",
+                "properties": {
+                  "fields": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One workflow field value selected at the parameters step.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "id",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "criteria": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One built-in workflow criterion override.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "weight_pct": {
+                          "anyOf": [
+                            {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "added_criteria": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One user-defined workflow criterion.",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "weight_pct": {
+                          "default": 0,
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "optional_outputs": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One optional workflow output selection.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "enabled"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "run_mode": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                "type": "object"
+              },
+              "files": {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "type": "object"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "workflow_id",
+          "configuration",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Run workflow",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "save_onboarding_role",
+      "title": "Save onboarding role",
+      "description": "Use only when current_step=role. Confirm the role details before saving, then call get_onboarding_status again.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "job_title": {
+            "type": "string"
+          },
+          "role_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "job_title"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Save onboarding role",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "save_onboarding_usage_mode",
+      "title": "Save onboarding usage mode",
+      "description": "Use only when current_step=setup. Confirm studio, mcp, or both with the user, then call get_onboarding_status again.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "usage_mode": {
+            "enum": [
+              "studio",
+              "mcp",
+              "both"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "usage_mode"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Save onboarding usage mode",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "save_onboarding_use_cases",
+      "title": "Save onboarding use cases",
+      "description": "Use only when current_step=use_cases. Use IDs returned in state.use_cases, confirm the user's priority order, then call get_onboarding_status again.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "use_cases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "use_cases"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Save onboarding use cases",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "save_onboarding_work_style",
+      "title": "Save onboarding work style",
+      "description": "Use only when current_step=work_style. Use question and option IDs returned by get_onboarding_status; omit unanswered questions and never invent IDs. Then call get_onboarding_status again.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "description": "One answer selected from the current onboarding work-style questions.",
+              "properties": {
+                "question_id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "selected": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "other": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "question_id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Save onboarding work style",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "send_message",
+      "title": "Send message or approval action",
+      "description": "Send a user message or an action to a project. Standalone factual messages can use the project's quick-response path. Provide exactly one of message (research question / clarification answer) or action (cancel, approve_plan, approve_schema, reject_plan, reject_schema). Approve/reject actions resume runs paused at awaiting_plan_approval / awaiting_schema_approval \u2014 these gates surface for user-owned keys and OAuth users whose Studio auto-approve settings are off (org keys auto-approve them). Optional feedback is only accepted with reject_plan / reject_schema. Returns a 202 acknowledgement. After every accepted message or action, immediately call wait_for_update; chain it while next_action is poll and present any user_action_required state to the user. To attach files, call upload_document first, then send_message.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "User message text (mutually exclusive with action)."
+          },
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancel",
+                  "approve_plan",
+                  "approve_schema",
+                  "reject_plan",
+                  "reject_schema"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Control action (mutually exclusive with message): ``cancel``,\n``approve_plan``, ``approve_schema``, ``reject_plan``, or\n``reject_schema``."
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional rejection feedback, sent only when non-empty.\nOnly accepted alongside ``reject_plan`` / ``reject_schema``.\nEmpty string is treated as absent."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Send message or approval action",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "send_onboarding_invites",
+      "title": "Send onboarding invitations",
+      "description": "Use only when current_step=invite. Ask which teammate email addresses the user wants to invite, show the complete list, and get explicit confirmation before sending. Use an empty list only when the user explicitly chooses not to invite anyone. This tool sends email invites but does not complete onboarding.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "emails"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Send onboarding invitations",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "submit_onboarding_access_request",
+      "title": "Submit onboarding access request",
+      "description": "Submit a confirmed MCP access request:\n1. Use only when get_onboarding_status returns current_step=access_request and the user chooses MCP.\n2. Reuse first and last name from state.profile; ask only for missing names.\n3. Collect company and country, plus a company website for a work email or LinkedIn URL for a personal email.\n4. Confirm every value and never invent data. After submission, explain that administrator approval is required.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "company_name": {
+            "type": "string",
+            "description": "User's confirmed company or organization."
+          },
+          "country": {
+            "type": "string",
+            "description": "User's confirmed country."
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Confirmed first name when not returned by status."
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Confirmed last name when not returned by status."
+          },
+          "company_website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Company website required for a work email."
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "LinkedIn profile required for a personal email."
+          }
+        },
+        "required": [
+          "company_name",
+          "country"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Submit onboarding access request",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "unpin_artifact",
+      "title": "Unpin project artifact",
+      "description": "Remove one pinned artifact using the pin_id returned by list_pinned_artifacts.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "pin_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "pin_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Unpin project artifact",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "update_project",
+      "title": "Rename project",
+      "description": "Update a project's name.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "name": {
+            "type": "string",
+            "description": "New project name."
+          }
+        },
+        "required": [
+          "project_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Rename project",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "upload_document",
+      "title": "Upload document",
+      "description": "Upload a document to a project. Pass file bytes as content_base64 (max 10 MB after decoding).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "filename": {
+            "type": "string",
+            "description": "Original filename for the multipart part."
+          },
+          "content_base64": {
+            "type": "string",
+            "description": "Base64-encoded file bytes."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional document title."
+          }
+        },
+        "required": [
+          "project_id",
+          "filename",
+          "content_base64"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Upload document",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "upload_seed_dataset",
+      "title": "Upload seed dataset",
+      "description": "Upload a CSV or XLSX seed dataset for preview. Pass file bytes as content_base64 (max 10 MB). Present every returned sheet name, row count, column count, and columns to the user, then obtain explicit confirmation of the selected sheets and optional titles before calling confirm_seed_dataset. Never select sheets automatically.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "content_base64": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "filename",
+          "content_base64"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Upload seed dataset",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "upload_workflow_file",
+      "title": "Upload workflow file",
+      "description": "Upload a file before launching a workflow. Pass file bytes as content_base64 (max 25 MB). Put the returned file object in configuration.files when calling configure_workflow.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "workflow_id": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "content_base64": {
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "workflow_id",
+          "filename",
+          "content_base64"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Upload workflow file",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wait_for_add_columns",
+      "title": "Wait for added columns",
+      "description": "Wait until an add_columns run changes progress or becomes terminal. Each call waits at most 180 seconds; chain calls while status is pending or active. Surface completed_rows of total_rows whenever progress_changed=true. A completed result includes the updated dataset with compact rows, a 50-row page, and no duplicated CSV; use get_dataset to page further.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID that owns the dataset."
+          },
+          "dataset_id": {
+            "type": "string",
+            "description": "Augmented dataset UUID."
+          },
+          "manifest_id": {
+            "type": "string",
+            "description": "Manifest id returned by ``add_columns``."
+          },
+          "timeout_seconds": {
+            "default": 180.0,
+            "type": "number",
+            "description": "Wait budget, clamped to 180 seconds."
+          }
+        },
+        "required": [
+          "project_id",
+          "dataset_id",
+          "manifest_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Wait for added columns",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wait_for_update",
+      "title": "Wait for project update",
+      "description": "Poll get_project until the project status or in-flight progress changes, user action is required, a terminal next_action is reached, or the timeout budget is exhausted (max 180 seconds / 3 minutes; larger values are clamped). Chain calls for longer waits. Sleeps max(retry_after, 2) seconds between polls. Returns the latest full state plus status_changed, progress_changed, and waited_seconds. Returns immediately when the baseline already requires user action. Chain calls while next_action is poll.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID."
+          },
+          "timeout_seconds": {
+            "default": 180.0,
+            "type": "number",
+            "description": "Wait budget in seconds (clamped to \u2264180; default 180)."
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Wait for project update",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "wait_for_workflow_run",
+      "title": "Wait for workflow run",
+      "description": "Poll a workflow run until its status or progress changes, it completes, fails, is cancelled, reaches a checkpoint, or the host-safe timeout expires. Each call is capped at 180 seconds; chain calls for longer runs. Surface status_changed, progress_changed, and newly_completed_steps immediately, plus completed_todos, recent_updates, settled build_status, current percent_complete, sub-step, elapsed time, current_step_expected_seconds, expected_remaining_seconds, and a running build's datasets_complete of datasets_total, current_dataset, and current_wave of total_waves when present. If user_action_required=true, stop polling and present the checkpoint question, subject, options, and allowed_actions to the user. Resolve MCP-resolvable checkpoints only after the user's explicit response, then resume chained polling. Pass the last progress_revision as after_progress_revision so a change that happened between user turns returns immediately. If you end your reply while next_action is still poll, tell the user the run keeps going in Sleuth, name the current step and the expected_remaining_seconds when present, and say they can send any message to get an update or open studio_url.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "default": 180.0,
+            "type": "number"
+          },
+          "after_progress_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Wait for workflow run",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

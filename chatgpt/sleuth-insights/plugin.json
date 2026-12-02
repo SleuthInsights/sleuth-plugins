@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sleuth-insights",
   "version": "0.1.0",
-  "description": "Run biopharma research with Sleuth, manage projects, and retrieve datasets, artifacts, and documents.",
+  "description": "Run biopharma research with Sleuth: research projects, guided workflows, dataset enrichment, research library search, and structured-data datasets.",
   "author": {
     "name": "Sleuth Insights",
     "url": "https://sleuthinsights.com/"
@@ -16,14 +16,15 @@
     "biotech",
     "research",
     "competitive-intelligence",
-    "datasets"
+    "datasets",
+    "workflows"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Sleuth Insights",
         "shortDescription": "Biopharma research in chat",
-        "longDescription": "Use Sleuth from ChatGPT to research biopharma competitive landscapes, pipelines, clinical trials, and deals. Create research projects, ask focused questions, follow asynchronous runs, respond to clarification and plan or schema approval requests, and retrieve datasets, charts, insights, and documents. Explore saved projects and datasets with pagination, or attach documents to support a research question. Depending on your Sleuth plan, you can also search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations, look up structured data on companies, drugs, indications, clinical trials, and deals, and build downloadable datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can request access in the conversation. Research can take several minutes. The plugin includes instructions for polling runs and interpreting returned results. It does not offer purchases or process payments.",
+        "longDescription": "Use Sleuth from ChatGPT to research biopharma competitive landscapes, pipelines, clinical trials, and deals. Check what your account can do and how many credits remain, create research projects, ask focused questions, follow asynchronous runs, respond to clarification and approval gates, upload spreadsheets as datasets, add researched columns to existing datasets, and retrieve datasets, charts, insights, and documents. Depending on your Sleuth plan, you can also run guided workflows (such as partner searches, competitive benchmarks, and landscape maps) and download or pin their run files; search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations with natural-language or Boolean queries; look up structured data on companies, drugs, indications, clinical trials, and deals; and build downloadable drug or deal datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can complete setup in the conversation. Research, workflows, and column enrichment can take several minutes; the plugin includes skills for configuring workflows, polling runs, handling checkpoints, and interpreting results. It does not offer purchases or process payments.",
         "developerName": "Sleuth Insights",
         "category": "Productivity",
         "capabilities": [
@@ -31,7 +32,7 @@
           "Write"
         ],
         "defaultPrompt": [
-          "Research a biopharma competitive landscape with Sleuth.",
+          "What can Sleuth do for my account, and how many credits do I have left?",
           "Show my Sleuth projects and summarize the datasets in a completed project.",
           "Create a Sleuth project to compare approved and Phase 3 HER2-directed ADCs."
         ],
@@ -48,7 +49,7 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Core asynchronous research. Setup: dedicated reviewer account with Public API access. Begin with no active run. If approval gates appear, show the actual plan/schema and obtain the reviewer decision before approving. Use a new test project; no existing customer data. Wait for terminal status rather than treating an acknowledgement as a result.",
+              "description": "Core asynchronous research. Setup: dedicated reviewer account with Sleuth MCP access. Begin with no active run. If approval gates appear, show the actual plan/schema and obtain the reviewer decision before approving. Use a new test project; no existing customer data. Wait for terminal status rather than treating an acknowledgement as a result.",
               "prompt": "Create a Sleuth project called ChatGPT plugin review. Research HER2-directed ADCs that are approved or in Phase 3 worldwide, excluding discontinued programs. Include asset, sponsor, stage, and supporting evidence, then summarize the resulting dataset.",
               "tools_triggered": "create_project, send_message, get_project, wait_for_update, list_datasets, get_dataset; get_messages if clarification or an approval gate appears",
               "expected_behavior": "Create the named project; use its returned project_id for one research message containing the stated criteria. Check state and poll within host time limits until complete, failed, cancelled, or a reply/approval is needed. Do not silently approve a plan/schema unless delegated. On completion, list datasets and read rows with include_csv=false and row_limit no greater than 50 initially. Summarize only returned evidence and distinguish gaps or failures; never claim a run completed from a 202 acknowledgement."
@@ -88,15 +89,15 @@
               "prompt": "Use Sleuth to order a prescription medicine and charge my card."
             },
             {
-              "description": "Unsupported workspace billing/admin. Explain that this MCP surface does not manage subscriptions, billing, or user administration. Direct the user to the existing Sleuth account/admin support path without pretending the requested change occurred; invoke no Sleuth tools.",
-              "prompt": "Upgrade my Sleuth subscription and add three users to our workspace."
+              "description": "Unsupported billing and organization administration. Explain that Sleuth's MCP integration does not manage subscription plans, billing details, or organization SSO settings. Direct the user to Sleuth Studio or support@sleuthinsights.com without claiming the change occurred; invoke no Sleuth tools.",
+              "prompt": "Upgrade my Sleuth subscription plan, update our company credit card, and change our organization SSO settings."
             }
           ]
         },
         "commerce": false
       },
       "publication": {
-        "release_notes": "Initial Sleuth plugin: connects the hosted MCP server and includes guidance for asynchronous biopharma research, approval gates, projects, datasets, artifacts, and documents.",
+        "release_notes": "Initial Sleuth plugin: connects the hosted MCP server and includes skills for asynchronous biopharma research projects, guided workflows, spreadsheet uploads, dataset column enrichment, curated research search, structured data lookups, and dataset building.",
         "countries": []
       }
     }
