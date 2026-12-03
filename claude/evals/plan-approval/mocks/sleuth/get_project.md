@@ -17,6 +17,8 @@
   "datasets": [],
   "artifacts": [],
   "retry_after": null,
+  "user_action_required": true,
+  "next_action": "approve_or_reject_plan",
   "created_at": "2026-10-02T15:04:11.000000",
   "updated_at": "2026-10-02T15:04:52.000000"
 }

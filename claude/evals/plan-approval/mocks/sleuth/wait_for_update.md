@@ -17,6 +17,9 @@
   "datasets": [],
   "artifacts": [],
   "retry_after": null,
+  "user_action_required": true,
+  "next_action": "approve_or_reject_plan",
   "status_changed": true,
+  "progress_changed": false,
   "waited_seconds": 41
 }
