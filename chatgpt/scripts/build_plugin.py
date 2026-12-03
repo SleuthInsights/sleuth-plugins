@@ -101,6 +101,11 @@ def validate(files, submission=False):
     auth = server.get("extensions", {}).get("com.openai", {}).get("auth", {})
     require(auth.get("type") == "oauth", "Declare extensions.com.openai.auth.type = 'oauth'")
     require("clientSecret" not in auth, "Never embed an OAuth client secret in mcp.json")
+    for field in ("authorizationUrl", "tokenUrl"):
+        https_url(auth.get(field), f"MCP auth {field}")
+    for field in ("authorizationServerBase", "registrationUrl", "resource"):
+        if field in auth:
+            https_url(auth[field], f"MCP auth {field}")
     client = auth.get("client")
     if client is not None:
         require(isinstance(client, dict) and client.get("mode") in {"cimd", "dcr"}

@@ -10,7 +10,12 @@
             "type": "oauth",
             "client": {
               "mode": "cimd"
-            }
+            },
+            "authorizationServerBase": "https://auth.sleuth.studio",
+            "authorizationUrl": "https://auth.sleuth.studio/oauth2/authorize",
+            "tokenUrl": "https://auth.sleuth.studio/oauth2/token",
+            "registrationUrl": "https://auth.sleuth.studio/oauth2/register",
+            "resource": "https://mcp.sleuthapi.com/mcp"
           }
         }
       }
