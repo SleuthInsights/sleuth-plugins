@@ -220,8 +220,8 @@ Paged tools accept `offset` and return `next_offset` when more rows exist. Summa
 
 Builds a filtered table directly from Sleuth's knowledge base and saves it to the user's Sleuth account.
 
-1. Call `explore_get_filters` first to get supported anchors, columns, filters, fixed allowed values, and row limits. Supported anchors are **`drug`** and **`deal`**; **`deal`** builds accept only the **`companies`** filter.
-2. Resolve every large-vocabulary term (target, indication, company) with `explore_search_filter_values(category, query, limit)` and pass the returned canonical value unchanged. Ask if multiple values match; never invent IDs.
+1. Call `explore_get_filters` first to get supported anchors, columns, filters, fixed allowed values, and row limits. Supported anchors are **`drug`** (`companies`, `indications`, `therapeutic_area_roots`, `target_concepts`, `modality_concepts`, `phases`, `development_statuses`) and **`deal`** (`companies`, `indications`, `therapeutic_area_roots`, and either `target_concepts` or `modality_concepts`, not both).
+2. Resolve every large-vocabulary term (company, indication, target, modality, therapeutic area) with `explore_search_filter_values(category, query, limit)` and pass the returned canonical value unchanged. Ask if multiple values match; never invent IDs.
 3. Call `explore_build_dataset(anchor, filters, title?, columns?, generate_anyway?, preview_rows?)`. It returns counts, columns, a short preview, a Studio link, `download`, and (whenever `truncated=true`) `row_cap_policy`. If the build exceeds the interactive row cap, offer to narrow filters or retry with `generate_anyway=true` only if the user agrees.
 4. Handling downloads:
    - Non-truncated builds of **1,500 rows or fewer** automatically include a 5-minute CSV link in `download` — present it without asking.
