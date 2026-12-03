@@ -96,8 +96,16 @@ def validate(files, submission=False):
     require(set(config) == {"$schema", "mcpServers"}, "Unsupported MCP configuration fields")
     require(set(config["mcpServers"]) == {"sleuth"}, "Expected one Sleuth MCP server")
     server = config["mcpServers"]["sleuth"]
-    require(set(server) == {"type", "url"} and server["type"] == "streamable-http",
+    require(set(server) == {"type", "url", "extensions"} and server["type"] == "streamable-http",
             "Use the existing HTTPS server and credential-free OAuth configuration")
+    auth = server.get("extensions", {}).get("com.openai", {}).get("auth", {})
+    require(auth.get("type") == "oauth", "Declare extensions.com.openai.auth.type = 'oauth'")
+    require("clientSecret" not in auth, "Never embed an OAuth client secret in mcp.json")
+    client = auth.get("client")
+    if client is not None:
+        require(isinstance(client, dict) and client.get("mode") in {"cimd", "dcr"}
+                and not {"clientId", "clientSecret"} & set(client),
+                "Use credential-free cimd or dcr OAuth client registration")
     https_url(server["url"], "MCP endpoint")
     require(server["url"] == "https://mcp.sleuthapi.com/mcp", "Unexpected production endpoint")
 
