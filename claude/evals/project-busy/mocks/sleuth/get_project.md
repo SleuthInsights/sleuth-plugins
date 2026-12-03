@@ -16,6 +16,8 @@
   ],
   "artifacts": [],
   "retry_after": 15,
+  "user_action_required": false,
+  "next_action": "poll",
   "created_at": "2026-09-28T13:41:07.512000",
   "updated_at": "2026-10-02T14:58:30.004000"
 }

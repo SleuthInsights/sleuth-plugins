@@ -2,7 +2,7 @@
 
 Source for the Sleuth Insights plugins for Claude and ChatGPT. Both plugins
 connect to the hosted Sleuth MCP server at `https://mcp.sleuthapi.com/mcp` and
-bundle the same Sleuth research skill. Neither contains server code: all
+bundle the same Sleuth skills. Neither contains server code: all
 customer traffic goes through the production server, and server changes belong
 in [SleuthInsights/sleuth-mcp](https://github.com/SleuthInsights/sleuth-mcp).
 
@@ -14,7 +14,8 @@ in [SleuthInsights/sleuth-mcp](https://github.com/SleuthInsights/sleuth-mcp).
 ## Layout
 
 ```text
-skills/sleuth-mcp/SKILL.md      # Canonical skill, shared by both plugins
+skills/sleuth-mcp/SKILL.md      # Canonical core skill, shared by both plugins
+skills/sleuth-workflows/SKILL.md # Canonical guided-workflows skill, shared by both plugins
 LICENSE                         # Canonical license, shared by both plugins
 assets/sleuth-icon.png          # Canonical icon, shared by both plugins
 .claude-plugin/marketplace.json # Lets teams install the Claude plugin from this repo
@@ -30,7 +31,7 @@ scripts/
   run_claude_evals.py           # Runs claude/evals against the Claude plugin
 ```
 
-## Change the skill, license, or icon
+## Change the skills, license, or icon
 
 Edit the copy at the repository root, then copy it into both plugins:
 
@@ -63,7 +64,8 @@ version that accepts the directory listing fields in `plugin.json`.
 `claude/evals/` checks how Claude behaves with the plugin, each case run once
 with the plugin and once without it. The Sleuth tools are stand-ins that
 answer from files, so nothing reaches a Sleuth server and no research is
-billed. Tools without a stand-in, including every delete tool, aren't offered.
+billed. Tools without a stand-in, including every delete tool and the
+onboarding tools, aren't offered.
 Runs do count against your Claude plan's usage, so CI doesn't run them.
 
 | Case | What it checks |
@@ -71,7 +73,8 @@ Runs do count against your Claude plan's usage, so CI doesn't run them.
 | `dataset-rows` | Reads a page of a dataset; doesn't download the CSV, export the project, or start new research |
 | `plan-approval` | Starts a run, then shows the user the proposed plan instead of approving it |
 | `project-busy` | On a busy project, doesn't re-send, cancel the run, or invent an answer |
-| `unrelated-request` | An unrelated request triggers neither the skill nor a Sleuth tool |
+| `workflow-questions` | Inspects a guided workflow, explicitly asks every required question instead of inferring answers, and doesn't launch without confirmation |
+| `unrelated-request` | An unrelated request triggers neither skill nor a Sleuth tool |
 
 Sign in to Claude Code first (`claude auth login`), then:
 
@@ -85,8 +88,11 @@ report local and writes it to `dist/claude-evals/`. Other options go straight
 to `claude plugin eval`, for example `--case plan-approval --runs 1`.
 
 The stand-in tool list, `claude/evals/mocks/sleuth/_tools.json`, is the
-production server's `tools/list` with output schemas removed. Refresh it when a
-tool's name, description, or inputs change.
+production server's `tools/list` for an account without plan-dependent
+features, with output schemas removed. Refresh it when the name, description,
+or inputs of one of those tools change. Cases that test plan-dependent
+features (such as `workflow-questions`) provide their own stand-in tools and
+responses inside the case folder.
 
 ## Try the Claude plugin
 

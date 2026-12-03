@@ -16,6 +16,9 @@
   ],
   "artifacts": [],
   "retry_after": 15,
+  "user_action_required": false,
+  "next_action": "poll",
   "status_changed": false,
+  "progress_changed": false,
   "waited_seconds": 180
 }
