@@ -1,7 +1,7 @@
 {
   "name": "sleuth-insights",
   "displayName": "Sleuth Insights",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Run biopharma research with Sleuth from Claude: create research projects, run guided workflows, upload spreadsheets and enrich datasets with researched columns, read charts and documents, search Sleuth's research library, and build structured-data datasets.",
   "author": {
     "name": "Sleuth Insights",
