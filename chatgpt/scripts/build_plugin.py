@@ -96,8 +96,21 @@ def validate(files, submission=False):
     require(set(config) == {"$schema", "mcpServers"}, "Unsupported MCP configuration fields")
     require(set(config["mcpServers"]) == {"sleuth"}, "Expected one Sleuth MCP server")
     server = config["mcpServers"]["sleuth"]
-    require(set(server) == {"type", "url"} and server["type"] == "streamable-http",
+    require(set(server) == {"type", "url", "extensions"} and server["type"] == "streamable-http",
             "Use the existing HTTPS server and credential-free OAuth configuration")
+    auth = server.get("extensions", {}).get("com.openai", {}).get("auth", {})
+    require(auth.get("type") == "oauth", "Declare extensions.com.openai.auth.type = 'oauth'")
+    require("clientSecret" not in auth, "Never embed an OAuth client secret in mcp.json")
+    for field in ("authorizationUrl", "tokenUrl"):
+        https_url(auth.get(field), f"MCP auth {field}")
+    for field in ("authorizationServerBase", "registrationUrl", "resource"):
+        if field in auth:
+            https_url(auth[field], f"MCP auth {field}")
+    client = auth.get("client")
+    if client is not None:
+        require(isinstance(client, dict) and client.get("mode") in {"cimd", "dcr"}
+                and not {"clientId", "clientSecret"} & set(client),
+                "Use credential-free cimd or dcr OAuth client registration")
     https_url(server["url"], "MCP endpoint")
     require(server["url"] == "https://mcp.sleuthapi.com/mcp", "Unexpected production endpoint")
 
@@ -124,6 +137,10 @@ def validate(files, submission=False):
             for field in fields:
                 require(isinstance(case.get(field), str) and case[field].strip(),
                         f"Review case missing {field}")
+            for url in case.get("file_attachment_urls", []):
+                https_url(url, "Review attachment")
+    require(not {"test_credentials", "reviewer_instructions"} & set(review),
+            "Reviewer access belongs in the portal's secure fields, not the ZIP")
     require(isinstance(review.get("commerce"), bool), "Commerce declaration is required")
     publication = settings["publication"]
     require(bool(publication.get("release_notes")), "Release notes are required")
