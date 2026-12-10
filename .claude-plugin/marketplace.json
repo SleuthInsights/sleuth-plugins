@@ -10,7 +10,7 @@
     {
       "name": "sleuth-insights",
       "source": "./claude/sleuth-insights",
-      "description": "Run biopharma research with Sleuth from Claude: create research projects, run guided workflows, upload spreadsheets and enrich datasets with researched columns, read charts and documents, search Sleuth's research library, and build structured-data datasets.",
+      "description": "Run biopharma research with Sleuth from Claude: create research projects, run guided workflows, upload spreadsheets and enrich datasets with researched columns, read artifacts and documents, search Sleuth's research library, and build structured-data datasets.",
       "category": "research"
     }
   ]

@@ -102,8 +102,8 @@ When `user_action_required=true`:
 
 A finished workflow lives in its `project_id`:
 
-- Read datasets and artifacts with `list_datasets`, `get_dataset`, `list_artifacts`, `get_artifact`, and `get_artifact_svg` (see `sleuth-mcp`).
-- **`list_run_files(project_id)`** lists output files emitted by the run. Always pass an exact returned `path` to:
+- Read datasets and artifacts with `list_datasets`, `get_dataset`, `list_artifacts`, and `get_artifact` (see `sleuth-mcp`).
+- **`list_run_files(project_id)`** lists output files emitted by the run (including HTML canvas visuals and reports). Always pass an exact returned `path` to:
   - **`download_run_file(project_id, path)`** → returns a clickable **5-minute, single-use** download link. Present it as a link without claiming you downloaded or inspected the file.
   - **`pin_run_file(project_id, path)`** → pins the file to the project (list pins with `list_pinned_artifacts`; remove with `unpin_artifact`).
 
