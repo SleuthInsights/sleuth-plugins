@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sleuth-insights",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Run biopharma research with Sleuth: research projects, guided workflows, dataset enrichment, research library search, and structured-data datasets.",
   "author": {
     "name": "Sleuth Insights",
