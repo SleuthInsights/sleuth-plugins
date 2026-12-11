@@ -15,7 +15,7 @@ python3 scripts/sync.py
 python3 chatgpt/scripts/build_plugin.py
 ```
 
-The result is `chatgpt/dist/sleuth-insights-1.0.2.zip`. The builder validates
+The result is `chatgpt/dist/sleuth-insights-1.0.3.zip`. The builder validates
 the source, checks the ZIP's exact contents and integrity, and excludes
 repository files from the uploaded plugin. Without a demo recording URL in
 `plugin.json`, the result is a development package.
