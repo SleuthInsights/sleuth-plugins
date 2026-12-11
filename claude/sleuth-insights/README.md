@@ -5,7 +5,8 @@ Claude run Sleuth research for you: it checks what your account can do and how
 many credits remain, creates research projects, sends your questions to
 Sleuth's research engine, follows long-running runs through clarification and
 approval steps, uploads spreadsheets as datasets, adds researched columns to
-datasets, and reads back datasets, charts, and documents with sources.
+datasets, and reads back datasets, artifacts (tables, insights, and HTML canvas
+visuals), and documents with sources.
 Depending on your Sleuth plan, Claude can also run guided workflows (such as
 partner searches, competitive benchmarks, and landscape maps), search Sleuth's
 research library, look up structured data on companies, drugs, indications,

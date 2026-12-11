@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sleuth-insights",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Run biopharma research with Sleuth: research projects, guided workflows, dataset enrichment, research library search, and structured-data datasets.",
   "author": {
     "name": "Sleuth Insights",
@@ -25,7 +25,7 @@
       "interface": {
         "displayName": "Sleuth Insights",
         "shortDescription": "Biopharma research in chat",
-        "longDescription": "Use Sleuth from ChatGPT to research biopharma competitive landscapes, pipelines, clinical trials, and deals. Check what your account can do and how many credits remain, create research projects, ask focused questions, follow asynchronous runs, respond to clarification and approval gates, upload spreadsheets as datasets, add researched columns to existing datasets, and retrieve datasets, charts, insights, and documents. Depending on your Sleuth plan, you can also run guided workflows (such as partner searches, competitive benchmarks, and landscape maps) and download or pin their run files; search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations with natural-language or Boolean queries; look up structured data on companies, drugs, indications, clinical trials, and deals; and build downloadable drug or deal datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can complete setup in the conversation. Research, workflows, and column enrichment can take several minutes; the plugin includes skills for configuring workflows, polling runs, handling checkpoints, and interpreting results. It does not offer purchases or process payments.",
+        "longDescription": "Use Sleuth from ChatGPT to research biopharma competitive landscapes, pipelines, clinical trials, and deals. Check what your account can do and how many credits remain, create research projects, ask focused questions, follow asynchronous runs, respond to clarification and approval gates, upload spreadsheets as datasets, add researched columns to existing datasets, and retrieve datasets, artifacts (tables, insights, and HTML canvas visuals), and documents. Depending on your Sleuth plan, you can also run guided workflows (such as partner searches, competitive benchmarks, and landscape maps) and download or pin their run files; search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations with natural-language or Boolean queries; look up structured data on companies, drugs, indications, clinical trials, and deals; and build downloadable drug or deal datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can complete setup in the conversation. Research, workflows, and column enrichment can take several minutes; the plugin includes skills for configuring workflows, polling runs, handling checkpoints, and interpreting results. It does not offer purchases or process payments.",
         "developerName": "Sleuth Insights",
         "category": "Productivity",
         "capabilities": [
@@ -68,10 +68,10 @@
               "expected_behavior": "Find the project by its exact name with list_projects, paging with offset if it isn't on the first page, then list its datasets. Request row_offset=0,row_limit=10,include_csv=false, then row_offset=10,row_limit=10,include_csv=false. Show rows from the matching pages with no repeats introduced by the assistant, and use the returned total_rows for the total. Do not fetch the entire CSV, call export_project, or change anything."
             },
             {
-              "description": "Artifact rendering and non-visual recovery. Setup: the same sample project, Reviewer sample: HER2 ADC landscape, has at least one chart and one artifact that isn't a chart. Read-only.",
-              "prompt": "In my Sleuth project called Reviewer sample: HER2 ADC landscape, show one of its charts and summarize one of its results that isn't a chart.",
-              "tools_triggered": "list_projects, list_artifacts, get_artifact_svg, get_artifact",
-              "expected_behavior": "Find the project by its exact name and list its artifacts. Request SVG only for an artifact whose artifact_type is visual, and present the returned graphic, or state honestly that the host can't render it. Read a non-visual artifact with get_artifact and summarize only its returned content. If get_artifact_svg returns 422, recover with get_artifact and explain the artifact type; never fabricate a chart. Do not change anything."
+              "description": "Artifact inspection. Setup: the same sample project, Reviewer sample: HER2 ADC landscape, has at least two artifacts (such as tables, text insights, or HTML canvas visuals). Read-only.",
+              "prompt": "In my Sleuth project called Reviewer sample: HER2 ADC landscape, list its artifacts and summarize the full contents of two of them without changing anything.",
+              "tools_triggered": "list_projects, list_artifacts, get_artifact; list_run_files if checking run files",
+              "expected_behavior": "Find the project by its exact name with list_projects and call list_artifacts to report the returned artifact titles and types. Call get_artifact on two returned artifacts and summarize only their returned content (tables, text insights, or HTML canvas payloads) with citations when present. Do not call get_artifact_svg on non-visual artifacts (and if called and 422 is returned, recover cleanly with get_artifact); never fabricate content or charts. Do not change anything."
             },
             {
               "description": "Document upload and retrieval. Setup: attach the linked file review-scope.txt to the conversation. It is UTF-8 text reading: Reviewer fixture: include approved and Phase 3 HER2-directed ADCs; exclude discontinued programs. The prompt creates a new empty project and authorizes no research run or deletion.",

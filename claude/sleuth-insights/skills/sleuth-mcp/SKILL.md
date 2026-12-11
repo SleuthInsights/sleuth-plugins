@@ -5,7 +5,8 @@ description: >-
   can do and remaining credits, create research projects, ask natural-language
   questions, follow long-running runs and approval steps, read and enrich
   datasets with researched columns, upload spreadsheets or context documents,
-  retrieve charts and artifacts, and walk new users through onboarding. On
+  retrieve artifacts (tables, insights, and HTML canvas visuals), and walk new
+  users through onboarding. On
   accounts that include them, also search Sleuth's research library, look up
   structured company, drug, indication, trial, and deal data, and build
   downloadable datasets. Use when the user mentions Sleuth, or asks for
@@ -22,7 +23,7 @@ description: >-
 Sleuth is a **biopharma decision-intelligence** platform. Strategy, BD, and CI teams turn strategic questions into evidence-backed answers using:
 
 - A curated industry knowledge base (companies, drugs, indications, trials, deals, patents, publications)
-- An AI research engine that produces **datasets** (tables) and **artifacts** (charts, insights, text)
+- An AI research engine that produces **datasets** (tables) and **artifacts** (tables, insights, text, and HTML canvas visuals)
 - Guided workflows, spreadsheet enrichment, curated research search, and a structured-data dataset builder
 - Available in Sleuth Studio (web), through the Sleuth API, and through this MCP server
 
@@ -84,7 +85,7 @@ Call `get_onboarding_status` when the user says they're new to Sleuth or asks to
    and chain while next_action is poll
 5. Handle any user_action_required gate (clarification, plan/schema approval, or continue_in_studio)
 6. list_datasets / get_dataset (paginate); optional add_columns + wait_for_add_columns to enrich rows
-7. list_artifacts / get_artifact / get_artifact_svg (visual only)
+7. list_artifacts / get_artifact (tables, insights, HTML canvas); list_run_files / download_run_file for HTML canvas or other run files
 8. Optional follow-up: send_message on the same project_id
 ```
 
@@ -153,7 +154,7 @@ Use after an Explore pull, generated dataset, or spreadsheet import when the use
 
 ## Artifacts, pins, exports, and documents
 
-- **Artifacts:** `list_artifacts` → `get_artifact` for payload. Call `get_artifact_svg` only for visual artifacts; non-visual artifacts fail with a processing error — fall back to `get_artifact`.
+- **Artifacts:** `list_artifacts` → `get_artifact` for full artifact payloads (tables, text insights, and HTML canvas visuals). HTML canvas artifacts and other run outputs can also appear via `list_run_files` → `download_run_file` / `pin_run_file`. Legacy `visual` SVG artifacts are deprecated — only call `get_artifact_svg` if an older project explicitly lists an `artifact_type: "visual"` artifact with an SVG path; on current artifacts it returns a processing error (use `get_artifact` instead).
 - **Pinned artifacts:** `list_pinned_artifacts(project_id)` lists pinned items; `unpin_artifact(project_id, pin_id)` removes one (confirm first).
 - **Export:** Prefer paginated dataset/artifact tools first. `export_project` is a heavy snapshot (datasets are capped at ~10k rows each).
 - **Documents:** Upload ≤10 MB via `upload_document` (base64). `get_document` download URLs expire quickly — refetch when needed. `search_documents(project_id, query, document_ids?, top_k)` (some accounts) searches inside a project's uploaded files (`top_k` 1–50); a newly uploaded file may return nothing until indexing finishes.
@@ -214,7 +215,7 @@ Quick factual answers from Sleuth's knowledge base, returned immediately.
 3. Trials: `get_clinical_trial_by_code` (e.g. `NCT01234567`), `search_clinical_trials` (`title`, `keywords`, `acronym`, `condition`, `location` — criteria combine with AND; a single value can use OR), and `get_clinical_trial_attributes`.
 4. Browse drugs by attribute: `find_drugs_by_target`, `find_drugs_by_mechanism_of_action`, `find_drugs_by_modality`, `find_drugs_by_therapeutic_area`. Take modality and therapeutic-area names from a `find_drug_related_items` result rather than guessing.
 
-Paged tools accept `offset` and return `next_offset` when more rows exist. Summarize large pages rather than listing everything. On `get_drug_details`, a null attribute citation falls back to the response's Sleuth Knowledge Graph citation. Relationship citations keep public links (PubMed, DOI, patents) and label Sleuth library sources as `"Sleuth research library"`. For analysis or charts, start a research project instead.
+Paged tools accept `offset` and return `next_offset` when more rows exist. Summarize large pages rather than listing everything. On `get_drug_details`, a null attribute citation falls back to the response's Sleuth Knowledge Graph citation. Relationship citations keep public links (PubMed, DOI, patents) and label Sleuth library sources as `"Sleuth research library"`. For deeper analysis or artifacts, start a research project instead.
 
 ## Dataset builder (some accounts)
 
@@ -256,7 +257,7 @@ Most errors return a customer-safe message with a `Request ID` (share it if the 
 | `research_document_download_rate_limit_exceeded` / "Too many requests" (429) | Rate limit or org concurrency limit | Wait the returned retry delay (or briefly) and try again |
 | "Authentication failed" (401) / "Not signed in to Sleuth" | Missing, bad, or expired session | Ask the user to reconnect Sleuth and sign in again |
 | "The request conflicts with the current state" (409) | Usually a run already active on that project | Check `get_project` / `wait_for_update`; wait until terminal or gate — don't double-send or cancel |
-| "Sleuth couldn't process this request" (400 / 422) | Invalid input, or non-visual artifact on `get_artifact_svg` | Fix inputs; for SVG errors, read the artifact with `get_artifact` instead |
+| "Sleuth couldn't process this request" (400 / 422) | Invalid input, or `get_artifact_svg` called on a non-visual artifact | Fix inputs; for SVG errors, read the artifact with `get_artifact` (or check `list_run_files`) instead |
 | "Sleuth did not respond in time" / "temporarily unreachable" | Transient timeout or network issue | Retry the poll or read; don't assume a run failed |
 | "Sleuth couldn't complete this request" (5xx) | Server error | Retry once; if it persists, share the Request ID and say "Please contact Sleuth" |
 
@@ -271,7 +272,7 @@ When any tool returns a download URL, present it as a link and never claim you d
 | Run research | `send_message`, `wait_for_update`, `get_messages` |
 | Datasets & enrichment | `list_datasets`, `get_dataset`, `add_columns`, `wait_for_add_columns`, `list_dataset_versions`, `download_dataset_csv` |
 | Spreadsheets in | `upload_seed_dataset`, `confirm_seed_dataset` |
-| Charts, insights & pins | `list_artifacts`, `get_artifact`, `get_artifact_svg`, `list_pinned_artifacts`, `unpin_artifact` |
+| Artifacts, HTML canvas & pins | `list_artifacts`, `get_artifact`, `list_pinned_artifacts`, `unpin_artifact` (plus `list_run_files` / `download_run_file` for HTML canvas and run files; `get_artifact_svg` is legacy only) |
 | Context files in | `upload_document`, `list_documents`, `get_document`, `delete_document`; `search_documents` (some accounts) |
 | Bulk dump | `export_project` |
 | Onboarding | `get_onboarding_status`, `submit_onboarding_access_request`, `accept_onboarding_policies`, `join_onboarding_workspace`, `create_onboarding_workspace`, `save_onboarding_role`, `save_onboarding_work_style`, `save_onboarding_use_cases`, `save_onboarding_usage_mode`, `complete_mcp_setup`, `send_onboarding_invites`, `complete_onboarding` |
