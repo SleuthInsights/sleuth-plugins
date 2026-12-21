@@ -39,7 +39,7 @@ Some features depend on your Sleuth plan:
 
 - **Guided workflows:** run structured multi-step analyses (such as partner
   searches, competitive benchmarks, and landscape maps), handle checkpoints in
-  the conversation, and download or pin the files a run produces.
+  the conversation, and read, download, or pin the files a run produces.
 - **Research library:** search news, scientific and clinical literature,
   regulatory documents, company filings, patents, broker research, and company
   presentations and transcripts with natural-language or Boolean queries and
@@ -52,7 +52,8 @@ Some features depend on your Sleuth plan:
   deals, and how they relate.
 - **Dataset builder:** build a table from Sleuth's structured drug or deal data
   by filters, save it to your Sleuth account, and download it as CSV (complete
-  builds up to 1,500 rows include a CSV link right away).
+  builds up to 2,000 rows — or any complete build on accounts without a download
+  cap — include a CSV link right away).
 - **Search inside uploaded files:** find passages in documents you've uploaded
   to a project.
 
@@ -107,8 +108,8 @@ credits, and server health; listing and reading projects, messages, datasets,
 dataset versions, artifacts, pinned artifacts, documents, and workflow runs;
 waiting for a project, column-enrichment, or workflow run to make progress;
 exporting a project; checking onboarding status; and, if your plan includes
-them, searching the research library, looking up structured data, listing and
-downloading run files, and downloading a built dataset. Depending on your tool
+them, searching the research library, looking up structured data, listing,
+reading, and downloading run files, and downloading a built dataset. Depending on your tool
 permission settings, Claude can run these without asking each time.
 
 These tools add data to your Sleuth account:
@@ -178,9 +179,8 @@ connector. Some results include links that you open yourself:
 
 - app.sleuth.studio: Sleuth Studio, to view projects, workflow runs, and built
   datasets, or to finish a step in Studio.
-- public-api.sleuth.studio: CSV downloads of built datasets (links expire after
-  five minutes) and single-use downloads of workflow run files (also five
-  minutes).
+- public-api.sleuth.studio: CSV downloads of built datasets and downloads of
+  workflow run files (links expire after five minutes).
 - storage.googleapis.com (Google Cloud Storage): Sleuth-hosted research library
   files. Links expire after about an hour.
 - Publishers' and companies' own sites, such as PubMed Central, DOI links,

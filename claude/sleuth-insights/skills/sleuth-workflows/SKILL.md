@@ -4,7 +4,8 @@ description: >-
   Run Sleuth's guided biopharma workflows — such as partner searches,
   competitive benchmarks, and landscape maps — from discovery through required
   questions, step-by-step configuration, explicit launch confirmation, progress
-  polling, checkpoint resolution, cancellation, and run-file downloads. Use
+  polling, checkpoint resolution, cancellation, and reading or downloading run
+  files. Use
   when the user asks to run, configure, monitor, or cancel a Sleuth workflow,
   or asks for a partner search, competitive benchmark, or landscape map while
   Sleuth's workflow tools are connected.
@@ -33,7 +34,7 @@ If the user explicitly asks for an ad-hoc Sleuth research project (for example, 
 6. run_workflow(workflow_id, configuration, summary) → launch into a new project
 7. Chain wait_for_workflow_run(project_id, timeout_seconds=180, after_progress_revision=...) while next_action is poll
 8. Resolve any checkpoint via resolve_workflow_checkpoint ONLY after the user decides, then resume polling
-9. On complete: read datasets/artifacts and list_run_files → download_run_file / pin_run_file
+9. On complete: read datasets/artifacts and list_run_files → read_run_file / download_run_file / pin_run_file
 ```
 
 ## Step 1: Discover and inspect
@@ -104,7 +105,8 @@ A finished workflow lives in its `project_id`:
 
 - Read datasets and artifacts with `list_datasets`, `get_dataset`, `list_artifacts`, and `get_artifact` (see `sleuth-mcp`).
 - **`list_run_files(project_id)`** lists output files emitted by the run (including HTML canvas visuals and reports). Always pass an exact returned `path` to:
-  - **`download_run_file(project_id, path)`** → returns a clickable **5-minute, single-use** download link. Present it as a link without claiming you downloaded or inspected the file.
+  - **`read_run_file(project_id, path)`** → reads UTF-8 files (Markdown, CSV, JSON, source code) up to **256 KiB** directly through MCP, or extracts up to 256 KiB of text from PDFs (up to 256 KiB and 50 pages, without OCR). Use this whenever you need to read, analyze, or summarize a supported run file yourself.
+  - **`download_run_file(project_id, path)`** → returns a clickable browser download link valid for **5 minutes**. Use this for files over 256 KiB, unsupported formats (such as `.xlsx` or large HTML files), or explicit browser download requests. Present the link without fetching it programmatically or claiming you downloaded or inspected the file.
   - **`pin_run_file(project_id, path)`** → pins the file to the project (list pins with `list_pinned_artifacts`; remove with `unpin_artifact`).
 
 ## Workflow error codes
@@ -115,6 +117,7 @@ A finished workflow lives in its `project_id`:
 | `WORKFLOW_STALE_VERSION` | Returns current `version` and `system_version` — re-fetch with `get_workflow` and reconfigure |
 | `WORKFLOW_INVALID_INPUT` | Check exact IDs, run modes, and step boundaries from `get_workflow` |
 | `WORKFLOW_RUN_IN_PROGRESS` / `WORKFLOW_RUN_REFUSED` / `WORKFLOW_IDEMPOTENCY_KEY_REUSED` | Report the returned message and inspect the existing run rather than retrying blindly |
+| `RUN_FILE_NOT_READABLE` | File exceeds `read_run_file` limits or lacks extractable text — report the message and offer `download_run_file` instead |
 | `CREDITS_EXHAUSTED` | Report the returned message and reset/access details; suggest contacting their workspace admin or support@sleuthinsights.com (never suggest buying) |
 
 ## Tool map
@@ -124,7 +127,7 @@ A finished workflow lives in its `project_id`:
 | Discover & configure | `list_workflows`, `get_workflow`, `upload_workflow_file`, `configure_workflow` |
 | Launch & control | `run_workflow`, `cancel_workflow_run` |
 | Poll & checkpoints | `get_workflow_run`, `wait_for_workflow_run`, `resolve_workflow_checkpoint` |
-| Run files | `list_run_files`, `download_run_file`, `pin_run_file` |
+| Run files | `list_run_files`, `read_run_file`, `download_run_file`, `pin_run_file` |
 
 ## Don'ts
 
@@ -132,6 +135,6 @@ A finished workflow lives in its `project_id`:
 - Don't call `run_workflow` while `missing` is non-empty or before the user confirms the exact summary.
 - Don't resolve a checkpoint without the user's explicit answer, approval, revision feedback, or decline.
 - Don't cancel a workflow run unless the user asks.
-- Don't claim you downloaded, read, or bundled a run file when you only returned a download link.
+- Don't fetch browser download links programmatically (use `read_run_file` for supported files ≤256 KiB), and don't claim you downloaded, read, or bundled a run file when you only returned a download link.
 - Don't end a reply mid-run without telling the user the run continues in Sleuth, naming the current step and remaining time if available, and saying they can reply for an update or open `studio_url`.
 - Don't suggest upgrading or buying a plan, infer a user's role from tools, or mention internal teams.

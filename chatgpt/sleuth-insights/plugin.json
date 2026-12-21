@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sleuth-insights",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Run biopharma research with Sleuth: research projects, guided workflows, dataset enrichment, research library search, and structured-data datasets.",
   "author": {
     "name": "Sleuth Insights",
@@ -25,7 +25,7 @@
       "interface": {
         "displayName": "Sleuth Insights",
         "shortDescription": "Biopharma research in chat",
-        "longDescription": "Use Sleuth from ChatGPT to research biopharma competitive landscapes, pipelines, clinical trials, and deals. Check what your account can do and how many credits remain, create research projects, ask focused questions, follow asynchronous runs, respond to clarification and approval gates, upload spreadsheets as datasets, add researched columns to existing datasets, and retrieve datasets, artifacts (tables, insights, and HTML canvas visuals), and documents. Depending on your Sleuth plan, you can also run guided workflows (such as partner searches, competitive benchmarks, and landscape maps) and download or pin their run files; search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations with natural-language or Boolean queries; look up structured data on companies, drugs, indications, clinical trials, and deals; and build downloadable drug or deal datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can complete setup in the conversation. Research, workflows, and column enrichment can take several minutes; the plugin includes skills for configuring workflows, polling runs, handling checkpoints, and interpreting results. It does not offer purchases or process payments.",
+        "longDescription": "Use Sleuth from ChatGPT to research biopharma competitive landscapes, pipelines, clinical trials, and deals. Check what your account can do and how many credits remain, create research projects, ask focused questions, follow asynchronous runs, respond to clarification and approval gates, upload spreadsheets as datasets, add researched columns to existing datasets, and retrieve datasets, artifacts (tables, insights, and HTML canvas visuals), and documents. Depending on your Sleuth plan, you can also run guided workflows (such as partner searches, competitive benchmarks, and landscape maps) and read, download, or pin their run files; search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations with natural-language or Boolean queries; look up structured data on companies, drugs, indications, clinical trials, and deals; and build downloadable drug or deal datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can complete setup in the conversation. Research, workflows, and column enrichment can take several minutes; the plugin includes skills for configuring workflows, polling runs, handling checkpoints, and interpreting results. It does not offer purchases or process payments.",
         "developerName": "Sleuth Insights",
         "category": "Productivity",
         "capabilities": [
@@ -71,7 +71,7 @@
               "description": "Artifact and HTML canvas run-file inspection. Setup: the same sample project, Reviewer sample: HER2 ADC landscape, has a summary artifact (via list_artifacts/get_artifact) and an HTML canvas visual file (via list_run_files/list_pinned_artifacts/download_run_file). Read-only.",
               "prompt": "In my Sleuth project called Reviewer sample: HER2 ADC landscape, read its summary artifact and give me a download link for its HTML canvas report without changing anything.",
               "tools_triggered": "list_projects, list_artifacts, get_artifact, list_run_files, download_run_file; optionally list_pinned_artifacts",
-              "expected_behavior": "Find the project by its exact name with list_projects. List its artifacts with list_artifacts and read the returned artifact with get_artifact, summarizing only its returned text and citations. Locate the HTML canvas file via list_run_files (or list_pinned_artifacts), call download_run_file with that exact path, and present the returned single-use link (noting it expires in 5 minutes) without claiming to have opened or downloaded the file. Do not call get_artifact_svg on non-visual artifacts or change anything."
+              "expected_behavior": "Find the project by its exact name with list_projects. List its artifacts with list_artifacts and read the returned artifact with get_artifact, summarizing only its returned text and citations. Locate the HTML canvas file via list_run_files (or list_pinned_artifacts), call download_run_file with that exact path, and present the returned link (noting it expires in 5 minutes) without fetching it programmatically or claiming to have opened or downloaded the file. Do not call get_artifact_svg on non-visual artifacts or change anything."
             },
             {
               "description": "Document upload and retrieval. Setup: attach the linked file review-scope.txt to the conversation. It is UTF-8 text reading: Reviewer fixture: include approved and Phase 3 HER2-directed ADCs; exclude discontinued programs. The prompt creates a new empty project and authorizes no research run or deletion.",
@@ -102,7 +102,7 @@
         "commerce_description": "Sleuth Insights does not sell products, take payments, or process purchases."
       },
       "publication": {
-        "release_notes": "Initial Sleuth plugin: connects the hosted MCP server and includes skills for asynchronous biopharma research projects, guided workflows, spreadsheet uploads, dataset column enrichment, curated research search, structured data lookups, and dataset building.",
+        "release_notes": "Sync skills with Sleuth MCP v2.0.8: adds direct run-file reading (read_run_file), raw Boolean search (boolean_query) with literal phrase matching, new Explore deal filters (organization_types, deal_types, deal_date), updated Explore auto-download thresholds, reusable 5-minute run-file links, and browser-link guardrails.",
         "countries": []
       }
     }
