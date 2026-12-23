@@ -9,7 +9,7 @@ description: >-
   users through onboarding. On
   accounts that include them, also search Sleuth's research library, look up
   structured company, drug, indication, trial, and deal data, and build
-  downloadable datasets. Use when the user mentions Sleuth, or asks for
+  exportable datasets. Use when the user mentions Sleuth, or asks for
   biopharma research such as competitive landscapes, pipelines, clinical
   trials, indications, deals/M&A, or sell-side and scientific reports while
   the Sleuth tools are connected. For guided workflows (partner searches,
@@ -25,7 +25,7 @@ Sleuth is a **biopharma decision-intelligence** platform. Strategy, BD, and CI t
 - A curated industry knowledge base (companies, drugs, indications, trials, deals, patents, publications)
 - An AI research engine that produces **datasets** (tables) and **artifacts** (tables, insights, text, and HTML canvas visuals)
 - Guided workflows, spreadsheet enrichment, curated research search, and a structured-data dataset builder
-- Available in Sleuth Studio (web), through the Sleuth API, and through this MCP server
+- Available in Sleuth Studio, through the Sleuth API, and through this MCP server
 
 Research and dataset enrichment runs are **asynchronous** — they often take **minutes**. Never block on one call forever; chain bounded waits.
 
@@ -60,34 +60,31 @@ Call `get_onboarding_status` when the user says they're new to Sleuth or asks to
 | `next_action` | Step | What to do |
 |---------------|------|------------|
 | `ready` | — | Carry on with the user's request (if `requires_oauth_refresh=true`, have them reconnect Sleuth first) |
-| `choose_access_request_path` | `access_request` | Offer both the Studio form (`studio_url`) and this conversation. Only if they choose the conversation, collect what `submit_onboarding_access_request` needs |
+| `choose_access_request_path` | `access_request` | Offer both the Studio form (the returned Studio page) and this conversation. Only if they choose the conversation, collect what `submit_onboarding_access_request` needs |
 | `await_approval` | `pending_review` | Tell the user an administrator must approve their access request, and stop; there is nothing to poll |
-| `accept_policies` | `policies` | Show the exact policy names, versions, and URLs from `state.policies`, ask the user to review and explicitly accept both, then call `accept_onboarding_policies(..., accepted=true)` |
+| `accept_policies` | `policies` | Show the exact policy names, versions, and policy pages returned in the onboarding state, ask the user to review and explicitly accept both, then call `accept_onboarding_policies(..., accepted=true)` |
 | `join_workspace` | `workspace` | Show the returned workspace details, get explicit confirmation, then call `join_onboarding_workspace(workspace_id)`. Never guess an ID |
-| `create_workspace` | `new_workspace` | Show the proposed workspace profile, ask for `website` or `correction` only when needed, get explicit confirmation, then call `create_onboarding_workspace` |
+| `create_workspace` | `new_workspace` | Show the proposed workspace profile, ask for the company home page or a correction only when needed, get explicit confirmation, then call `create_onboarding_workspace` |
 | `refresh_oauth` | any | Ask the user to reconnect Sleuth (refresh OAuth) before using normal tools, then call `get_onboarding_status` again to resume. Preserve this instruction while `requires_oauth_refresh=true` |
 | `collect_preferences` | `role`, `work_style`, `use_cases`, `setup`, `mcp_setup` | Ask and confirm with the user, then call `save_onboarding_role`, `save_onboarding_work_style`, `save_onboarding_use_cases`, `save_onboarding_usage_mode` (`studio`, `mcp`, or `both`), or `complete_mcp_setup` (once they confirm MCP works) |
-| `invite_or_complete` | `invite` | Ask which teammate emails to invite, show the full list, and get explicit confirmation before `send_onboarding_invites(emails)` (pass `[]` only if they explicitly skip). Then confirm completion and call `complete_onboarding(skipped_invites=...)` (`true` only when no invites were sent) |
-| `not_eligible` | — | Tell the user their account can't be set up this way and suggest support@sleuthinsights.com |
+| `invite_or_complete` | `invite` | Ask which teammate emails to invite, show the full list, and get explicit confirmation before `send_onboarding_invites(emails)` (pass an empty list only if they explicitly skip). Then confirm completion and call `complete_onboarding(skipped_invites=...)` (`true` only when no invites were sent) |
+| `not_eligible` | — | Tell the user their account can't be set up this way and suggest contacting Sleuth support |
 
-- An access request needs the user's name, company, and country, plus a company website (work email) or LinkedIn profile (personal email).
-- Reuse values the status already returned; ask only for what's missing. Confirm every value before saving, and never infer consent or invent answers, websites, corrections, or option/use-case IDs.
-- After each step, call `get_onboarding_status` again and follow the new `next_action`. Studio (`studio_url`) remains available as a fallback.
+- An access request needs the user's name, company, and country, plus a company home page (work email) or LinkedIn profile (personal email).
+- Reuse values the status already returned; ask only for what's missing. Confirm every value before saving, and never infer consent or invent answers, company pages, corrections, or option/use-case IDs.
+- After each step, call `get_onboarding_status` again and follow the new `next_action`. Sleuth Studio (the returned Studio page) remains available as a fallback.
 - Users who are already set up can use the other tools directly; don't check onboarding first unless they ask.
 
 ## Typical happy path (research project)
 
-```
-1. create_project(name)
-2. Optional: upload_document (context file) or upload_seed_dataset + confirm_seed_dataset (spreadsheet)
-3. send_message(project_id, message="<research question>")
-4. Immediately call wait_for_update(project_id, timeout_seconds=180)
-   and chain while next_action is poll
-5. Handle any user_action_required gate (clarification, plan/schema approval, or continue_in_studio)
-6. list_datasets / get_dataset (paginate); optional add_columns + wait_for_add_columns to enrich rows
-7. list_artifacts / get_artifact (tables, insights, HTML canvas); list_run_files → read_run_file (UTF-8 / PDF text ≤256 KiB) or download_run_file (browser link)
-8. Optional follow-up: send_message on the same project_id
-```
+1. `create_project(name)`
+2. Optional: `upload_document` (context file) or `upload_seed_dataset` + `confirm_seed_dataset` (spreadsheet)
+3. `send_message(project_id, message="<research question>")`
+4. Immediately call `wait_for_update(project_id, timeout_seconds=180)` and chain while `next_action` is `poll`
+5. Handle any `user_action_required` gate (clarification, plan/schema approval, or `continue_in_studio`)
+6. `list_datasets` / `get_dataset` (paginate); optional `add_columns` + `wait_for_add_columns` to enrich rows
+7. `list_artifacts` / `get_artifact` (tables, insights, HTML canvas); `list_run_files` → `read_run_file` (UTF-8 / PDF text ≤256 KiB) or `download_run_file` (timed file export)
+8. Optional follow-up: `send_message` on the same `project_id`
 
 Standalone factual questions within an existing project can use `send_message`'s quick-response path. Direct structured-data and research-library search tools remain available when no project context or persistence is needed.
 
@@ -132,7 +129,7 @@ Never approve, revise, reject, or answer a clarification without the user's expl
 
 - `list_datasets` → `get_dataset` with pagination (`row_offset` / `row_limit`).
 - Defaults protect context: `row_limit=50` (max 2000), `include_csv=false`, `compact=true`.
-- Row cells are keyed by readable column names. With `compact=true`, each row lists its distinct source URLs once in `row.sources` and each cell's `source_refs` index into that list. Pass `compact=false` only when you need full per-cell source lists.
+- Row cells are keyed by readable column names. With `compact=true`, each row lists its distinct source references once in that row's `sources` list and each cell's `source_refs` index into that list. Pass `compact=false` only when you need full per-cell source lists.
 - Full file: `download_dataset_csv` (can be large — prefer pagination unless the user wants the full CSV).
 - Datasets are versioned; use `list_dataset_versions` / `version` when needed.
 
@@ -148,16 +145,16 @@ Use after an Explore pull, generated dataset, or spreadsheet import when the use
 
 - Put independent columns that can be researched together into one grouped call: `add_columns(project_id, dataset_id, groups)`. A column that depends on another new column belongs in a separate call after the first run settles.
 - Each group has `name` (plus optional `description`, `purpose`) and one or more `columns` (`name`, `data_type`, `description`, optional `purpose`, `context`, `enum_values`, `required`, `autonomy`).
-- Supported `data_type` values: `string`, `number`, `integer`, `date`, `currency`, `boolean`, `url`, `tags`, `list[string]`, `list[integer]`, `enum`, `multi-enum`, `categorical`. `enum`, `multi-enum`, and `categorical` require `enum_values` (`enum` and `multi-enum` enforce them; `categorical` uses them as a guide). Use `autonomy="manual"` (default, requires `description`) unless Sleuth should infer the rubric (`autonomy="autopilot"`).
+- Supported `data_type` values include `string`, `number`, `integer`, `date`, `currency`, `boolean`, `tags`, `enum`, `multi-enum`, `categorical`, string or integer lists, and address fields (check the tool schema for exact type names). `enum`, `multi-enum`, and `categorical` require `enum_values` (`enum` and `multi-enum` enforce them; `categorical` uses them as a guide). Use `autonomy="manual"` (default, requires `description`) unless Sleuth should infer the rubric (`autonomy="autopilot"`).
 - Immediately call `wait_for_add_columns(project_id, dataset_id, manifest_id, timeout_seconds=180)` and chain while `status` is `pending` or `active`, surfacing `completed_rows` of `total_rows` whenever `progress_changed=true`.
 - Terminal statuses are `completed`, `failed`, `cancelled`. A `completed` result includes a compact 50-row `dataset` slice (use `get_dataset` to page further). On `failed` or `cancelled`, report the status without claiming the columns landed.
 
 ## Artifacts, pins, exports, and documents
 
-- **Artifacts & run files:** `list_artifacts` → `get_artifact` for full artifact payloads (tables, text insights, and HTML canvas visuals). HTML canvas artifacts and other run outputs can also appear via `list_run_files` → `read_run_file` (UTF-8 files and PDF text up to 256 KiB / 50 pages directly through MCP), `download_run_file` (5-minute browser download link for files over 256 KiB, unsupported formats, or explicit user download requests — never fetch browser download links programmatically), or `pin_run_file`. Legacy `visual` SVG artifacts are deprecated — only call `get_artifact_svg` if an older project explicitly lists an `artifact_type: "visual"` artifact with an SVG path; on current artifacts it returns a processing error (use `get_artifact` instead).
+- **Artifacts & run files:** `list_artifacts` → `get_artifact` for full artifact payloads (tables, text insights, and HTML canvas visuals). HTML canvas artifacts and other run outputs can also appear via `list_run_files` → `read_run_file` (UTF-8 files and PDF text up to 256 KiB / 50 pages directly through MCP), `download_run_file` (5-minute user-facing file export for files over 256 KiB, unsupported formats, or explicit user export requests — never open or retrieve user-facing file addresses programmatically), or `pin_run_file`. Legacy `visual` SVG artifacts are deprecated — only call `get_artifact_svg` if an older project explicitly lists an `artifact_type: "visual"` artifact with an SVG path; on current artifacts it returns a processing error (use `get_artifact` instead).
 - **Pinned artifacts:** `list_pinned_artifacts(project_id)` lists pinned items; `unpin_artifact(project_id, pin_id)` removes one (confirm first).
 - **Export:** Prefer paginated dataset/artifact tools first. `export_project` is a heavy snapshot (datasets are capped at ~10k rows each).
-- **Documents:** Upload ≤10 MB via `upload_document` (base64). `get_document` download URLs expire quickly — refetch when needed. `search_documents(project_id, query, document_ids?, top_k)` (some accounts) searches inside a project's uploaded files (`top_k` 1–50); a newly uploaded file may return nothing until indexing finishes.
+- **Documents:** Upload ≤10 MB via `upload_document` (base64). `get_document` file addresses expire quickly — request a fresh one when needed. `search_documents(project_id, query, document_ids?, top_k)` (some accounts) searches inside a project's uploaded files (`top_k` 1–50); a newly uploaded file may return nothing until indexing finishes.
 
 ## Tools that depend on account access
 
@@ -166,14 +163,14 @@ These tools appear only when the user's Sleuth account includes the feature:
 | Feature | Tools |
 |---------|-------|
 | Guided workflows | `list_workflows`, `get_workflow`, `upload_workflow_file`, `configure_workflow`, `run_workflow`, `get_workflow_run`, `wait_for_workflow_run`, `resolve_workflow_checkpoint`, `cancel_workflow_run`, `list_run_files`, `read_run_file`, `download_run_file`, `pin_run_file` (see **`sleuth-workflows`**) |
-| Research library | `search_research_documents`, `list_recent_research_documents`, `query_research_document`, `download_research_document` (broker downloads also need download access or a Team/Enterprise plan) |
+| Research library | `search_research_documents`, `list_recent_research_documents`, `query_research_document`, `download_research_document` (broker file exports also require export access or a Team/Enterprise plan) |
 | Structured data lookups | `search_companies`, `search_drugs`, `search_indications`, `get_drug_details`, `find_drug_related_items`, `find_company_related_assets`, `find_indication_related_items`, `get_clinical_trial_by_code`, `search_clinical_trials`, `get_clinical_trial_attributes`, `find_drugs_by_target`, `find_drugs_by_mechanism_of_action`, `find_drugs_by_modality`, `find_drugs_by_therapeutic_area` |
 | Dataset builder | `explore_get_filters`, `explore_search_filter_values`, `explore_build_dataset`, `explore_download_dataset` |
 | Search inside uploaded files | `search_documents` |
 
 Tools the account lacks are omitted from the tool list, and calling one fails with insufficient permissions. When a feature is missing or denied:
 
-- Tell the user the feature isn't enabled for their Sleuth account, and they can contact support@sleuthinsights.com for access.
+- Tell the user the feature isn't enabled for their Sleuth account, and they can contact Sleuth support for access.
 - Never infer or disclose a user's role from tools or capabilities, and never suggest upgrading or buying a plan.
 - Don't retry the call or guess at results. Where it fits, offer a research project (`create_project`, then `send_message`) instead.
 
@@ -196,15 +193,15 @@ Search Sleuth's curated document corpora directly without starting a research ru
   - `query`: one natural-language query;
   - `boolean_query`: Boolean text compiled to a structured expression (case-insensitive `AND` / `OR`, parentheses to override AND-before-OR precedence, and double-quoted phrases like `(TL1A OR DR3) AND (UC OR "ulcerative colitis")`, up to 20 terms and 5 levels; quoted phrases require exact literal phrase evidence without alias or MeSH expansion);
   - `terms`: up to 6 legacy flat Boolean terms (`{text, op?}` with `AND` / `OR`, standard AND-before-OR precedence); or
-  - `expression`: nested `AND` / `OR` groups (`{operator, children}` and `{text, literal?}` leaves, up to 20 leaves and 5 levels — e.g. `(A OR B) AND (C OR D)`; set `literal: true` on a leaf to require exact phrase evidence).
+  - `expression`: nested `AND` / `OR` groups (`{operator, children}` and `{text, literal?}` leaves, up to 20 leaves and 5 levels — for example `(A OR B) AND (C OR D)`; set `literal: true` on a leaf to require exact phrase evidence).
   - Optional: `categories` (omit to search every permitted category), `date_range` (`{from: {year, month?}, to: {year, month?}}`, inclusive), `top_k` (1–100, start with 10–20), and `max_chars` (200–8000, default 2000) to bound passage size.
-- Every result includes `url` (`null` when no approved public link exists, including restricted broker reports; company presentations use the company's own IR page/PDF when indexed; aggregator URLs are suppressed) and `citation`:
-  - `citation.type == "external"` → cite `citation.url`.
-  - `citation.type == "library"` → tell the user no public link is available, cite `citation.label` (`Sleuth Knowledge Graph`), and never invent a URL.
+- Every result includes a public reference when available (`null` when no approved public reference exists, including restricted broker reports; company presentations use the company's own investor-relations page or PDF when indexed; aggregator addresses are suppressed) and a `citation` object:
+  - External citation (`type == "external"`) → cite the returned external reference.
+  - Library citation (`type == "library"`) → tell the user no public reference is available, cite the returned label (`Sleuth Knowledge Graph`), and never invent an address.
   - Passages may contain HTML markup; strip it when quoting.
 - **`list_recent_research_documents(category, time_window?, limit)`** lists the newest uploads in one category (`day`, `week`, `month`, or omitted for latest regardless of age).
 - **`query_research_document(category, document_id, query, top_k?, max_chars?)`** queries passages inside one `broker-research` report (`max_chars` 200–8000, default 2000). Other categories don't support it; quote their search passages instead.
-- **`download_research_document(category, document_id, source_url?)`** returns one download link per call. Pass the search hit's `url` as `source_url` for external sources. `download_type` is `signed` (expires after `expires_in_seconds`, ~1 hour) or `source` (publisher's page). Requests are rate limited — if a retry delay is returned, wait before trying again. Call only when the user asks for the file, present the link, and never claim you downloaded, inspected, or bundled it.
+- **`download_research_document`** returns one timed file reference per call. For external sources, pass the search hit's returned external address as the source parameter. The returned type is either `signed` (expires after `expires_in_seconds`, ~1 hour) or `source` (publisher's page). Requests are rate limited — if a retry delay is returned, wait before trying again. Call only when the user asks for the file, present the returned reference to the user, and never claim you saved, inspected, or bundled it.
 - Cite title, broker (when present), publication date, and page; quote briefly from returned passages.
 
 ## Structured data lookups (some accounts)
@@ -213,23 +210,23 @@ Quick factual answers from Sleuth's knowledge base, returned immediately.
 
 1. Resolve names to Sleuth entity IDs first: `search_companies`, `search_drugs` (primary name or synonym), `search_indications`.
 2. Pass those IDs to `get_drug_details`, `find_drug_related_items` (narrow with `relation_type`), `find_company_related_assets`, or `find_indication_related_items`.
-3. Trials: `get_clinical_trial_by_code` (e.g. `NCT01234567`), `search_clinical_trials` (`title`, `keywords`, `acronym`, `condition`, `location` — criteria combine with AND; a single value can use OR), and `get_clinical_trial_attributes`.
+3. Trials: `get_clinical_trial_by_code` (for example `NCT01234567`), `search_clinical_trials` (`title`, `keywords`, `acronym`, `condition`, `location` — criteria combine with AND; a single value can use OR), and `get_clinical_trial_attributes`.
 4. Browse drugs by attribute: `find_drugs_by_target`, `find_drugs_by_mechanism_of_action`, `find_drugs_by_modality`, `find_drugs_by_therapeutic_area`. Take modality and therapeutic-area names from a `find_drug_related_items` result rather than guessing.
 
-Paged tools accept `offset` and return `next_offset` when more rows exist. Summarize large pages rather than listing everything. On `get_drug_details`, attributes include openable public source citations when available (falling back to the response's Sleuth Knowledge Graph citation when null). Relationship citations keep public links (PubMed, DOI, patents) and label Sleuth library sources as `"Sleuth research library"`. For deeper analysis or artifacts, start a research project instead.
+Paged tools accept `offset` and return `next_offset` when more rows exist. Summarize large pages rather than listing everything. On `get_drug_details`, attributes include openable public source citations when available (falling back to the response's Sleuth Knowledge Graph citation when null). Relationship citations keep public references (PubMed, DOI, patents) and label Sleuth library sources as `"Sleuth research library"`. For deeper analysis or artifacts, start a research project instead.
 
 ## Dataset builder (some accounts)
 
 Builds a filtered table directly from Sleuth's knowledge base and saves it to the user's Sleuth account.
 
 1. Call `explore_get_filters` first to get supported anchors, columns, filters, fixed allowed values, and row limits. Supported anchors are **`drug`** (`companies`, `indications`, `therapeutic_area_roots`, `target_concepts`, `modality_concepts`, `phases`, `development_statuses`) and **`deal`** (`companies`, `indications`, `therapeutic_area_roots`, `organization_types`, `deal_types`, `deal_date`, and either `target_concepts` or `modality_concepts`, not both).
-2. Resolve every searchable large-vocabulary term (company, indication, target, modality, therapeutic area) with `explore_search_filter_values(category, query, limit)` and pass the returned canonical value unchanged (ask if multiple values match; never invent IDs). For label-only deal filters (`organization_types`, `deal_types`), pass only an exact allowed label from `explore_get_filters` (e.g. `{"label": "Licensing"}`) with no `entity_guid`. Pass `deal_date` as a `{"gte": ..., "lte": ...}` range object (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`), not a list.
-3. Call `explore_build_dataset(anchor, filters, title?, columns?, generate_anyway?, preview_rows?)`. It returns counts, columns, a short preview, a Studio link, `download`, and (whenever `truncated=true`) `row_cap_policy`. If the build exceeds the interactive row cap, offer to narrow filters or retry with `generate_anyway=true` only if the user agrees. When `oversized=true`, the complete result exceeds `editable_row_cap` and is download-only in Studio (up to the server safety ceiling reported by `truncation_row_limit`, normally 15,000 rows). If `explore_build_dataset` times out, do not rebuild — call `list_projects` first to check whether the project was created.
-4. Handling downloads:
-   - Non-truncated builds of **2,000 rows or fewer** (or any non-truncated build when `row_cap_policy.download_row_cap` is `null`) automatically include a 5-minute browser CSV link in `download` — present it without asking.
-   - If `download.reason == "auto_download_link_failed"`, do not rebuild; call `explore_download_dataset(project_id, dataset_id)` to retry the user-facing link.
-   - If `download.confirmation_required == true` (over the auto-download cap, truncated, or unknown size), show the preview and Studio link and ask before calling `explore_download_dataset`, unless the user's request already explicitly asked to download it.
-   - **Never fetch CSV browser download links programmatically.** Use `explore_download_dataset` (`format="csv"` default; `"json"` only when explicitly requested) for a user-facing browser link; to read, analyze, or save the CSV yourself, call `download_dataset_csv(project_id, dataset_id)` instead.
+2. Resolve every searchable large-vocabulary term (company, indication, target, modality, therapeutic area) with `explore_search_filter_values(category, query, limit)` and pass the returned canonical value unchanged (ask if multiple values match; never invent IDs). For label-only deal filters (`organization_types`, `deal_types`), pass only an exact allowed label from `explore_get_filters` (for example `{"label": "Licensing"}`) with no `entity_guid`. Pass `deal_date` as a `{"gte": ..., "lte": ...}` range object (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`), not a list.
+3. Call `explore_build_dataset(anchor, filters, title?, columns?, generate_anyway?, preview_rows?)`. It returns counts, columns, a short preview, a Studio page reference, file-export details, and (whenever `truncated=true`) `row_cap_policy`. If the build exceeds the interactive row cap, offer to narrow filters or retry with `generate_anyway=true` only if the user agrees. When `oversized=true`, the complete result exceeds `editable_row_cap` and is export-only in Studio (up to the server safety ceiling reported by `truncation_row_limit`, normally 15,000 rows). If `explore_build_dataset` times out, do not rebuild — call `list_projects` first to check whether the project was created.
+4. Handling file exports:
+   - Non-truncated builds of **2,000 rows or fewer** (or any non-truncated build when the export row cap in `row_cap_policy` is `null`) automatically include a 5-minute user-facing CSV export — present it without asking.
+   - If automatic export generation fails, do not rebuild; call `explore_download_dataset(project_id, dataset_id)` to retry generating the user-facing export.
+   - If `confirmation_required` is `true` (over the automatic export cap, truncated, or unknown size), show the preview and Studio page and ask before calling `explore_download_dataset`, unless the user's request already explicitly asked for a file export.
+   - **Never open or retrieve user-facing CSV export addresses programmatically.** Use `explore_download_dataset` (`format="csv"` default; `"json"` only when explicitly requested) for a user-facing file export; to read, analyze, or save the CSV yourself, call `download_dataset_csv(project_id, dataset_id)` instead.
 5. To enrich the built dataset with researched columns, call `add_columns` on its `project_id` and `dataset_id`.
 
 ## Control actions
@@ -246,16 +243,16 @@ Via `send_message`, provide **exactly one** of `message` or `action`:
 
 `feedback` is only accepted with `reject_plan` and `reject_schema`.
 
-## Errors & download links
+## Errors & file exports
 
 Most errors return a customer-safe message with a `Request ID` (share it if the user needs to contact Sleuth; never mention an internal team — say "Please contact Sleuth"). Certain coded errors return their own text or compact JSON:
 
 | Signal | Meaning | What to do |
 |--------|---------|------------|
 | `onboarding_required` | Account hasn't finished setup | Call `get_onboarding_status` immediately and follow **New users and onboarding** |
-| `Authorization failed for tool '…': insufficient permissions` / `RESEARCH_DOWNLOAD_REQUIRED` / `ACCESS_EXPIRED` | Feature or download not enabled, or access expired | Tell the user it isn't enabled (or access expired) and suggest support@sleuthinsights.com; don't retry |
-| `CREDITS_EXHAUSTED` | Account is out of credits | Report the returned message and reset/access info; point to their workspace admin or support@sleuthinsights.com (never suggest buying) |
-| `research_document_download_rate_limit_exceeded` / "Too many requests" (429) | Rate limit or org concurrency limit | Wait the returned retry delay (or briefly) and try again |
+| `Authorization failed for tool '…': insufficient permissions` / `ACCESS_EXPIRED` / export-access error | Feature or file export not enabled, or access expired | Tell the user it isn't enabled (or access expired) and suggest contacting Sleuth support; don't retry |
+| `CREDITS_EXHAUSTED` | Account is out of credits | Report the returned message and reset/access info; point to their workspace admin or Sleuth support (never suggest buying) |
+| "Too many requests" (429) or document-export rate limit | Rate limit or org concurrency limit | Wait the returned retry delay (or briefly) and try again |
 | "Authentication failed" (401) / "Not signed in to Sleuth" | Missing, bad, or expired session | Ask the user to reconnect Sleuth and sign in again |
 | "The request conflicts with the current state" (409) | Usually a run already active on that project | Check `get_project` / `wait_for_update`; wait until terminal or gate — don't double-send or cancel |
 | `SEED_UPLOAD_EXPIRED` / `ADD_COLUMNS_INVALID` / `RUN_FILE_NOT_READABLE` | Seed upload expired (>15 min), invalid column spec, or file exceeds `read_run_file` limits | Re-upload the spreadsheet for `SEED_UPLOAD_EXPIRED`; fix column inputs using returned `details`; fall back to `download_run_file` for `RUN_FILE_NOT_READABLE` |
@@ -263,7 +260,7 @@ Most errors return a customer-safe message with a `Request ID` (share it if the 
 | "Sleuth did not respond in time" / "temporarily unreachable" | Transient timeout or network issue | Retry the poll or read; don't assume a run failed |
 | "Sleuth couldn't complete this request" (5xx) | Server error | Retry once; if it persists, share the Request ID and say "Please contact Sleuth" |
 
-When any tool returns a browser download URL, present it to the user as a link — never fetch browser download links programmatically (use `download_dataset_csv` for Explore CSVs and `read_run_file` for supported run files when you need the content yourself), and never claim you downloaded, inspected, or bundled the file unless your client actually fetched it. If your client environment cannot fetch a URL, describe that as a client-environment limitation, not a Sleuth storage failure.
+When any tool returns a user-facing file address, present it to the user — never retrieve user-facing file addresses programmatically (use `download_dataset_csv` for Explore CSVs and `read_run_file` for supported run files when you need the content yourself), and never claim you saved, inspected, or bundled the file unless your client actually retrieved it. If your client environment cannot open a returned address, describe that as a client-environment limitation, not a Sleuth storage failure.
 
 ## Tool map (quick)
 
@@ -293,6 +290,6 @@ When any tool returns a browser download URL, present it to the user as a link �
 - Don't double-send `send_message` while a project is busy, or cancel an active run unless asked.
 - Don't treat a single `wait_for_update` or `wait_for_add_columns` timeout as failure — chain calls.
 - Don't accept policies, join/create workspaces, save onboarding answers, send invites, or complete onboarding without explicit confirmation.
-- Don't call `explore_download_dataset` when `confirmation_required=true` (unless the user already asked for a download), or retry with `generate_anyway=true` without asking.
-- Don't fetch browser download links programmatically (use `download_dataset_csv` for Explore CSVs and `read_run_file` for supported run files), don't invent URLs for `library` citations, and don't claim you downloaded/read a file when you only returned a link.
+- Don't call `explore_download_dataset` when `confirmation_required` is `true` (unless the user already asked for a file export), or retry with `generate_anyway=true` without asking.
+- Don't open user-facing file export addresses programmatically (use `download_dataset_csv` for Explore CSVs and `read_run_file` for supported run files), don't invent addresses for `library` citations, and don't claim you saved or read a file when you only returned a reference.
 - Don't suggest upgrading or buying a plan, infer a user's role from tools, or mention internal teams.
