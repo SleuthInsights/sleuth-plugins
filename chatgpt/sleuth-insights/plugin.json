@@ -120,7 +120,7 @@
         "commerce_description": "Sleuth Insights does not sell products, take payments, or process purchases."
       },
       "publication": {
-        "release_notes": "Updates the listing descriptions, keywords, and starter prompts. Also includes the 1.0.4 changes: sync skills with Sleuth MCP v2.0.8: adds direct run-file reading (read_run_file), raw Boolean search (boolean_query) with literal phrase matching, new Explore deal filters (organization_types, deal_types, deal_date), updated Explore auto-download thresholds, reusable 5-minute run-file links, and browser-link guardrails.",
+        "release_notes": "Updates the listing descriptions, keywords, and starter prompts, and adds async Explore dataset build polling (wait_for_explore_build) for Sleuth MCP v2.0.9. Also includes the 1.0.4 changes: sync skills with Sleuth MCP v2.0.8: adds direct run-file reading (read_run_file), raw Boolean search (boolean_query) with literal phrase matching, new Explore deal filters (organization_types, deal_types, deal_date), updated Explore auto-download thresholds, reusable 5-minute run-file links, and browser-link guardrails.",
         "countries": []
       }
     }

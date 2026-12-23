@@ -165,7 +165,7 @@ These tools appear only when the user's Sleuth account includes the feature:
 | Guided workflows | `list_workflows`, `get_workflow`, `upload_workflow_file`, `configure_workflow`, `run_workflow`, `get_workflow_run`, `wait_for_workflow_run`, `resolve_workflow_checkpoint`, `cancel_workflow_run`, `list_run_files`, `read_run_file`, `download_run_file`, `pin_run_file` (see **`sleuth-workflows`**) |
 | Research library | `search_research_documents`, `list_recent_research_documents`, `query_research_document`, `download_research_document` (broker file exports also require export access or a Team/Enterprise plan) |
 | Structured data lookups | `search_companies`, `search_drugs`, `search_indications`, `get_drug_details`, `find_drug_related_items`, `find_company_related_assets`, `find_indication_related_items`, `get_clinical_trial_by_code`, `search_clinical_trials`, `get_clinical_trial_attributes`, `find_drugs_by_target`, `find_drugs_by_mechanism_of_action`, `find_drugs_by_modality`, `find_drugs_by_therapeutic_area` |
-| Dataset builder | `explore_get_filters`, `explore_search_filter_values`, `explore_build_dataset`, `explore_download_dataset` |
+| Dataset builder | `explore_get_filters`, `explore_search_filter_values`, `explore_build_dataset`, `wait_for_explore_build`, `explore_download_dataset` |
 | Search inside uploaded files | `search_documents` |
 
 Tools the account lacks are omitted from the tool list, and calling one fails with insufficient permissions. When a feature is missing or denied:
@@ -221,13 +221,18 @@ Builds a filtered table directly from Sleuth's knowledge base and saves it to th
 
 1. Call `explore_get_filters` first to get supported anchors, columns, filters, fixed allowed values, and row limits. Supported anchors are **`drug`** (`companies`, `indications`, `therapeutic_area_roots`, `target_concepts`, `modality_concepts`, `phases`, `development_statuses`) and **`deal`** (`companies`, `indications`, `therapeutic_area_roots`, `organization_types`, `deal_types`, `deal_date`, and either `target_concepts` or `modality_concepts`, not both).
 2. Resolve every searchable large-vocabulary term (company, indication, target, modality, therapeutic area) with `explore_search_filter_values(category, query, limit)` and pass the returned canonical value unchanged (ask if multiple values match; never invent IDs). For label-only deal filters (`organization_types`, `deal_types`), pass only an exact allowed label from `explore_get_filters` (for example `{"label": "Licensing"}`) with no `entity_guid`. Pass `deal_date` as a `{"gte": ..., "lte": ...}` range object (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`), not a list.
-3. Call `explore_build_dataset(anchor, filters, title?, columns?, generate_anyway?, preview_rows?)`. It returns counts, columns, a short preview, a Studio page reference, file-export details, and (whenever `truncated=true`) `row_cap_policy`. If the build exceeds the interactive row cap, offer to narrow filters or retry with `generate_anyway=true` only if the user agrees. When `oversized=true`, the complete result exceeds `editable_row_cap` and is export-only in Studio (up to the server safety ceiling reported by `truncation_row_limit`, normally 15,000 rows). If `explore_build_dataset` times out, do not rebuild — call `list_projects` first to check whether the project was created.
-4. Handling file exports:
+3. Call `explore_build_dataset(anchor, filters, title?, columns?, generate_anyway?, preview_rows?)`. Quick builds finish inline (`next_action=view_outputs`) and return counts, columns, a short preview, a Studio page reference, file-export details, and (whenever `truncated=true`) `row_cap_policy`. Longer builds return `next_action=poll` with a `build_id`. If the build exceeds the interactive row cap, offer to narrow filters or retry with `generate_anyway=true` only if the user agrees. When `oversized=true`, the complete result exceeds `editable_row_cap` and is export-only in Studio (up to the server safety ceiling reported by `truncation_row_limit`, normally 15,000 rows). If submission times out before Sleuth confirms acceptance, do not resubmit — call `list_projects` and inspect candidate projects with `list_datasets` (never identify a dataset by title alone).
+4. Waiting for an Explore build (`wait_for_explore_build`):
+   - Whenever `explore_build_dataset` or `wait_for_explore_build` returns `next_action=poll`, immediately call `wait_for_explore_build(build_id, timeout_seconds=180)` (max 180 seconds per call) and chain calls while `next_action` is `poll`. Never resubmit the same build automatically.
+   - If `next_action=check_studio` (automatic polling stops after 10 minutes), stop automatic polling, keep the `build_id`, suggest checking Studio or `list_projects`, and recheck that same `build_id` manually with `timeout_seconds=0` if needed.
+   - If `next_action=view_outputs`, present the returned preview, row-cap guidance, Studio page reference, and export guidance without polling.
+   - If `next_action=inspect_error`, stop polling and surface the returned error. If a build is interrupted, keep the `build_id`, ask the user to check Studio (never match by title alone), and if not found, check once with `wait_for_explore_build(build_id, timeout_seconds=0)` (this status check does not start or bill a new build). Start a fresh build only after explicit user confirmation.
+5. Handling file exports:
    - Non-truncated builds of **2,000 rows or fewer** (or any non-truncated build when the export row cap in `row_cap_policy` is `null`) automatically include a 5-minute user-facing CSV export — present it without asking.
    - If automatic export generation fails, do not rebuild; call `explore_download_dataset(project_id, dataset_id)` to retry generating the user-facing export.
    - If `confirmation_required` is `true` (over the automatic export cap, truncated, or unknown size), show the preview and Studio page and ask before calling `explore_download_dataset`, unless the user's request already explicitly asked for a file export.
    - **Never open or retrieve user-facing CSV export addresses programmatically.** Use `explore_download_dataset` (`format="csv"` default; `"json"` only when explicitly requested) for a user-facing file export; to read, analyze, or save the CSV yourself, call `download_dataset_csv(project_id, dataset_id)` instead.
-5. To enrich the built dataset with researched columns, call `add_columns` on its `project_id` and `dataset_id`.
+6. To enrich the built dataset with researched columns, call `add_columns` on its `project_id` and `dataset_id`.
 
 ## Control actions
 
@@ -278,7 +283,7 @@ When any tool returns a user-facing file address, present it to the user — nev
 | Guided workflows (some accounts) | 13 workflow and run-file tools — see **`sleuth-workflows`** |
 | Research library (some accounts) | `search_research_documents`, `list_recent_research_documents`, `query_research_document`, `download_research_document` |
 | Structured data (some accounts) | `search_companies`, `search_drugs`, `search_indications`, `get_drug_details`, `find_drug_related_items`, `find_company_related_assets`, `find_indication_related_items`, `get_clinical_trial_by_code`, `search_clinical_trials`, `get_clinical_trial_attributes`, `find_drugs_by_*` |
-| Dataset builder (some accounts) | `explore_get_filters`, `explore_search_filter_values`, `explore_build_dataset`, `explore_download_dataset` |
+| Dataset builder (some accounts) | `explore_get_filters`, `explore_search_filter_values`, `explore_build_dataset`, `wait_for_explore_build`, `explore_download_dataset` |
 
 ## Don'ts
 
@@ -288,7 +293,7 @@ When any tool returns a user-facing file address, present it to the user — nev
 - Don't put dependent columns in the same `add_columns` call, or claim columns landed after a `failed`/`cancelled` run.
 - Don't call `export_project` first for large results, or load huge datasets with `include_csv=true`.
 - Don't double-send `send_message` while a project is busy, or cancel an active run unless asked.
-- Don't treat a single `wait_for_update` or `wait_for_add_columns` timeout as failure — chain calls.
+- Don't treat a single `wait_for_update`, `wait_for_add_columns`, or `wait_for_explore_build` timeout as failure — chain calls while polling, and never resubmit an accepted Explore build automatically.
 - Don't accept policies, join/create workspaces, save onboarding answers, send invites, or complete onboarding without explicit confirmation.
 - Don't call `explore_download_dataset` when `confirmation_required` is `true` (unless the user already asked for a file export), or retry with `generate_anyway=true` without asking.
 - Don't open user-facing file export addresses programmatically (use `download_dataset_csv` for Explore CSVs and `read_run_file` for supported run files), don't invent addresses for `library` citations, and don't claim you saved or read a file when you only returned a reference.
