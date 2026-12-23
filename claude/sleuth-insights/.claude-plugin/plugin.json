@@ -1,7 +1,7 @@
 {
   "name": "sleuth-insights",
   "displayName": "Sleuth Insights",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Research drug pipelines, clinical trials, competitive landscapes, licensing deals, and patents with Sleuth. Map a target or indication, find licensing partners, build sourced datasets of drugs and deals, and search scientific literature, company filings, and broker research. For biopharma and biotech teams.",
   "author": {
     "name": "Sleuth Insights",

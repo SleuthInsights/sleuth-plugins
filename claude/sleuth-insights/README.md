@@ -108,7 +108,7 @@ checkpoint and waits for your decision.
 Most Sleuth tools only read data: checking what Sleuth can do, remaining
 credits, and server health; listing and reading projects, messages, datasets,
 dataset versions, artifacts, pinned artifacts, documents, and workflow runs;
-waiting for a project, column-enrichment, or workflow run to make progress;
+waiting for a project, column-enrichment, dataset-builder, or workflow run to make progress;
 exporting a project; checking onboarding status; and, if your plan includes
 them, searching the research library, looking up structured data, listing,
 reading, and downloading run files, and downloading a built dataset. Depending on your tool

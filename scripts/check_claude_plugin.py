@@ -34,6 +34,15 @@ SECRET_PATTERNS = [
     re.compile(r"Bearer\s+ey[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}"),
 ]
 ENV_CREDENTIAL = re.compile(r"\$\{?[A-Z][A-Z0-9_]*(?:TOKEN|SECRET|API_KEY|APIKEY|PASSWORD)\}?")
+# Anthropic's post-publish update gate refuses SKILL.md updates that contain
+# fenced code blocks, web/email addresses, dotted identifiers, or standalone
+# install/download/link/url wording (snake_case MCP tool names stay allowed).
+SKILL_AUTO_UPDATE_PATTERNS = [
+    ("fenced code block", re.compile(r"```")),
+    ("web or email address", re.compile(r"https?://\S+|\S+@\S+\.\S+")),
+    ("dotted identifier or file extension", re.compile(r"(?:[A-Za-z0-9_]+\.[A-Za-z][A-Za-z0-9_]*|\.[a-z]{2,5}\b)")),
+    ("standalone install/download/link/url wording", re.compile(r"\b(?:install\w*|download(?:s|ed|ing|able)?|links?(?:ed|ing)?|urls?)\b", re.I)),
+]
 
 
 class Report:
@@ -273,9 +282,14 @@ def check_components(report, plugin):
         elif kind != "text":
             report.add("BLOCKS", f"description must be a single text value in {rel}")
         if document.name == "SKILL.md":
-            match = re.search(r"^name:\s*(\S+)\s*$", document.read_text(), flags=re.M)
+            text = document.read_text()
+            match = re.search(r"^name:\s*(\S+)\s*$", text, flags=re.M)
             if match and match.group(1) != document.parent.name:
                 report.add("WARN", f"Skill name {match.group(1)!r} doesn't match its folder in {rel}")
+            for label, pattern in SKILL_AUTO_UPDATE_PATTERNS:
+                hit = pattern.search(text)
+                if hit:
+                    report.add("HOLD", f"Directory update gate risk ({label}: {hit.group(0)!r}) in {rel}")
 
 
 def main():
