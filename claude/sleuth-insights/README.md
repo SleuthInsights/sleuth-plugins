@@ -1,7 +1,9 @@
 # Sleuth Insights for Claude
 
-Sleuth Insights is a biopharma decision-intelligence platform. This plugin lets
-Claude run Sleuth research for you: it checks what your account can do and how
+Sleuth Insights is a research platform for biopharma and biotech teams. Use this
+plugin to research drug pipelines, clinical trials, competitive landscapes,
+licensing deals, and patents from Claude. It lets Claude run Sleuth research
+for you: it checks what your account can do and how
 many credits remain, creates research projects, sends your questions to
 Sleuth's research engine, follows long-running runs through clarification and
 approval steps, uploads spreadsheets as datasets, adds researched columns to

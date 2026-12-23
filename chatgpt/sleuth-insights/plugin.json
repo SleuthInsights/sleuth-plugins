@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sleuth-insights",
-  "version": "1.0.4",
-  "description": "Run biopharma research with Sleuth: research projects, guided workflows, dataset enrichment, research library search, and structured-data datasets.",
+  "version": "1.0.5",
+  "description": "Research drug pipelines, clinical trials, competitive landscapes, licensing deals, and patents with Sleuth, a research platform for biopharma and biotech teams.",
   "author": {
     "name": "Sleuth Insights",
     "email": "support@sleuthinsights.com",
@@ -15,17 +15,35 @@
     "sleuth",
     "biopharma",
     "biotech",
-    "research",
+    "pharma",
+    "life-sciences",
+    "drugs",
+    "drug-pipeline",
+    "clinical-trials",
+    "competitive-landscape",
     "competitive-intelligence",
-    "datasets",
-    "workflows"
+    "licensing",
+    "deals",
+    "business-development",
+    "partner-search",
+    "drug-targets",
+    "mechanism-of-action",
+    "indications",
+    "oncology",
+    "patents",
+    "fda",
+    "regulatory",
+    "scientific-literature",
+    "company-filings",
+    "broker-research",
+    "datasets"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Sleuth Insights",
-        "shortDescription": "Biopharma research in chat",
-        "longDescription": "Use Sleuth from ChatGPT to research biopharma competitive landscapes, pipelines, clinical trials, and deals. Check what your account can do and how many credits remain, create research projects, ask focused questions, follow asynchronous runs, respond to clarification and approval gates, upload spreadsheets as datasets, add researched columns to existing datasets, and retrieve datasets, artifacts (tables, insights, and HTML canvas visuals), and documents. Depending on your Sleuth plan, you can also run guided workflows (such as partner searches, competitive benchmarks, and landscape maps) and read, download, or pin their run files; search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations with natural-language or Boolean queries; look up structured data on companies, drugs, indications, clinical trials, and deals; and build downloadable drug or deal datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can complete setup in the conversation. Research, workflows, and column enrichment can take several minutes; the plugin includes skills for configuring workflows, polling runs, handling checkpoints, and interpreting results. It does not offer purchases or process payments.",
+        "shortDescription": "Drug pipelines, trials & deals",
+        "longDescription": "Use Sleuth from ChatGPT to research drug pipelines, clinical trials, competitive landscapes, licensing deals, and patents. It is built for biopharma and biotech teams in business development, competitive intelligence, search and evaluation, and corporate strategy. Typical uses include mapping the competitive landscape for a target, mechanism, modality, or indication; reviewing pipelines and trials by phase or sponsor; finding licensing partners for an asset or platform; and pulling licensing and M&A deal comparables. Check what your account can do and how many credits remain, create research projects, ask focused questions, follow asynchronous runs, respond to clarification and approval gates, upload spreadsheets as datasets, add researched columns to existing datasets, and retrieve datasets, artifacts (tables, insights, and HTML canvas visuals), and documents. Depending on your Sleuth plan, you can also run guided workflows (such as partner searches, competitive benchmarks, and landscape maps) and read, download, or pin their run files; search Sleuth's research library of news, scientific literature, regulatory documents, company filings, patents, broker research, and company presentations with natural-language or Boolean queries; look up structured data on companies, drugs, indications, clinical trials, and deals; and build downloadable drug or deal datasets from that data. Connect by signing in to your Sleuth account; access follows your account permissions and approval settings. New users can complete setup in the conversation. Research, workflows, and column enrichment can take several minutes; the plugin includes skills for configuring workflows, polling runs, handling checkpoints, and interpreting results. It does not offer purchases or process payments.",
         "developerName": "Sleuth Insights",
         "category": "Productivity",
         "capabilities": [
@@ -34,8 +52,8 @@
         ],
         "defaultPrompt": [
           "What can Sleuth do for my account, and how many credits do I have left?",
-          "Show my Sleuth projects and summarize the datasets in a completed project.",
-          "Create a Sleuth project to compare approved and Phase 3 HER2-directed ADCs."
+          "Map the GLP-1 competitive landscape: approved drugs and Phase 3 assets, with sponsors and key trials.",
+          "Find potential licensing partners for a masked T-cell engager platform in solid tumors."
         ],
         "websiteURL": "https://sleuthinsights.com/",
         "supportURL": "https://sleuthinsights.com/faq",
@@ -102,7 +120,7 @@
         "commerce_description": "Sleuth Insights does not sell products, take payments, or process purchases."
       },
       "publication": {
-        "release_notes": "Sync skills with Sleuth MCP v2.0.8: adds direct run-file reading (read_run_file), raw Boolean search (boolean_query) with literal phrase matching, new Explore deal filters (organization_types, deal_types, deal_date), updated Explore auto-download thresholds, reusable 5-minute run-file links, and browser-link guardrails.",
+        "release_notes": "Updates the listing descriptions, keywords, and starter prompts. Also includes the 1.0.4 changes: sync skills with Sleuth MCP v2.0.8: adds direct run-file reading (read_run_file), raw Boolean search (boolean_query) with literal phrase matching, new Explore deal filters (organization_types, deal_types, deal_date), updated Explore auto-download thresholds, reusable 5-minute run-file links, and browser-link guardrails.",
         "countries": []
       }
     }
